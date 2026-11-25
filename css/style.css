@@ -197,7 +197,8 @@ main section {
     cursor: pointer;
 }
 
-#pagina-registro {
+#pagina-registro,
+#pagina-contacto {
     max-width: 65%;
     margin: 2rem auto;
     padding: 0 1rem;
@@ -231,18 +232,35 @@ main section {
     font-weight: 600;
 }
 
-.formulario__campo input {
+.formulario__campo input,
+.formulario__campo select,
+.formulario__campo textarea {
     width: 100%;
     padding: 0.5rem;
     border: 1px solid var(--color-border);
     border-radius: 0.25rem;
     font-size: 1rem;
+    font-family: inherit;
     color: var(--color-text-primary);
+    background-color: var(--background-color);
 }
 
-.formulario__campo input:focus {
+.formulario__campo textarea {
+    resize: vertical;
+    min-height: 8rem;
+}
+
+.formulario__campo input:focus,
+.formulario__campo select:focus,
+.formulario__campo textarea:focus {
     outline: 2px solid var(--primary-color);
     outline-offset: 1px;
+}
+
+.formulario__contador {
+    align-self: flex-end;
+    color: var(--color-text-primary);
+    font-size: 0.85rem;
 }
 
 .formulario__condiciones {
@@ -331,4 +349,89 @@ main section {
 
 .usuario__boton--peligro {
     background-color: #c62828;
+}
+
+.mensajes {
+    max-width: 100%;
+    margin: 0;
+    padding: 2rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+}
+
+.mensajes h2 {
+    padding-top: 0;
+    font-size: 1.75rem;
+}
+
+.mensajes__lista {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.mensajes__vacio {
+    color: var(--color-text-primary);
+}
+
+.mensaje {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+}
+
+.mensaje__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.mensaje__nombre {
+    color: var(--color-text-primary);
+    font-size: 1.1rem;
+}
+
+.mensaje__fecha {
+    color: var(--color-text-primary);
+    font-size: 0.85rem;
+}
+
+.mensaje__motivo {
+    color: var(--color-text-primary);
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.mensaje__texto {
+    color: var(--color-text-primary);
+    font-size: 0.95rem;
+    white-space: pre-wrap;
+}
+
+.mensaje__acciones {
+    margin-top: 0.5rem;
+}
+
+.mensaje__boton {
+    padding: 0.4rem 0.65rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background-color: var(--primary-color);
+    color: var(--background-color);
+    cursor: pointer;
+}
+
+.mensaje__boton--peligro {
+    background-color: #c62828;
+}
+
+@media (max-width: 768px) {
+    #pagina-registro,
+    #pagina-contacto {
+        max-width: 100%;
+    }
 }

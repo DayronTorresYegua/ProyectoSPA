@@ -25,3 +25,11 @@ export function validarCondiciones(condiciones) {
 export function validarTelefono(valor) {
 
 }
+
+export function validarMotivo(valor) {
+
+}
+
+export function validarMensaje(valor) {
+
+}

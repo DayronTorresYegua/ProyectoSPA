@@ -287,3 +287,270 @@ function formatearFecha(valor) {
     const [anio, mes, dia] = valor.split('-');
     return `${dia}/${mes}/${anio}`;
 }
+
+export function crearFormularioContacto() {
+    const formulario = document.createElement('form');
+    formulario.id = 'form-contacto';
+    formulario.className = 'formulario';
+
+    const titulo = document.createElement('h1');
+    titulo.textContent = 'Contacto';
+
+    formulario.appendChild(titulo);
+    formulario.append(
+        crearCampo('nombre', 'Nombre', 'text', 'name'),
+        crearCampo('email', 'Correo electrónico', 'email', 'email'),
+        crearCampo('telefono', 'Teléfono (opcional)', 'tel', 'tel', false)
+    );
+
+    formulario.appendChild(crearPreferenciaLlamada());
+    formulario.appendChild(crearCampoMotivo());
+    formulario.appendChild(crearCampoMensaje());
+
+    const acciones = document.createElement('div');
+    acciones.className = 'formulario__acciones';
+
+    const boton = document.createElement('button');
+    boton.type = 'submit';
+    boton.className = 'formulario__boton';
+    boton.textContent = 'Enviar';
+
+    acciones.appendChild(boton);
+    formulario.appendChild(acciones);
+
+    return formulario;
+}
+
+export function crearSeccionMensajes() {
+    const seccion = document.createElement('section');
+    seccion.className = 'mensajes';
+
+    const titulo = document.createElement('h2');
+    titulo.textContent = 'Mensajes enviados';
+
+    const lista = document.createElement('div');
+    lista.id = 'listaMensajes';
+    lista.className = 'mensajes__lista';
+
+    seccion.append(titulo, lista);
+
+    return seccion;
+}
+
+export function renderizarMensajes(mensajes, { alBorrar }) {
+    const lista = document.getElementById('listaMensajes');
+
+    if (!lista) {
+        return;
+    }
+
+    lista.innerHTML = '';
+
+    if (mensajes.length === 0) {
+        const vacio = document.createElement('p');
+        vacio.className = 'mensajes__vacio';
+        vacio.textContent = 'Todavía no hay mensajes enviados.';
+        lista.appendChild(vacio);
+        return;
+    }
+
+    mensajes.forEach((mensaje) => {
+        const tarjeta = document.createElement('article');
+        tarjeta.className = 'mensaje';
+
+        const cabecera = document.createElement('div');
+        cabecera.className = 'mensaje__cabecera';
+
+        const nombre = document.createElement('h3');
+        nombre.className = 'mensaje__nombre';
+        nombre.textContent = mensaje.nombre;
+
+        const fecha = document.createElement('span');
+        fecha.className = 'mensaje__fecha';
+        fecha.textContent = formatearFechaHora(mensaje.fecha);
+
+        cabecera.append(nombre, fecha);
+
+        const motivo = document.createElement('p');
+        motivo.className = 'mensaje__motivo';
+        motivo.textContent = mensaje.motivo;
+
+        const texto = document.createElement('p');
+        texto.className = 'mensaje__texto';
+        texto.textContent = mensaje.mensaje;
+
+        const acciones = document.createElement('div');
+        acciones.className = 'mensaje__acciones';
+
+        const botonBorrar = document.createElement('button');
+        botonBorrar.type = 'button';
+        botonBorrar.className = 'mensaje__boton mensaje__boton--peligro';
+        botonBorrar.textContent = 'Borrar';
+        botonBorrar.addEventListener('click', () => alBorrar(mensaje.id));
+
+        acciones.appendChild(botonBorrar);
+        tarjeta.append(cabecera, motivo, texto, acciones);
+        lista.appendChild(tarjeta);
+    });
+}
+
+export function leerDatosContacto() {
+    const formulario = document.getElementById('form-contacto');
+
+    return {
+        nombre: formulario.elements.nombre.value.trim(),
+        email: formulario.elements.email.value.trim(),
+        telefono: formulario.elements.telefono.value.trim(),
+        motivo: formulario.elements.motivo.value,
+        mensaje: formulario.elements.mensaje.value.trim()
+    };
+}
+
+export function rellenarContacto({ nombre, email }) {
+    const formulario = document.getElementById('form-contacto');
+
+    formulario.elements.nombre.value = nombre || '';
+    formulario.elements.email.value = email || '';
+}
+
+export function limpiarFormularioContacto() {
+    const formulario = document.getElementById('form-contacto');
+
+    formulario.reset();
+
+    actualizarContadorMensaje();
+    actualizarTelefonoObligatorio();
+}
+
+export function actualizarContadorMensaje() {
+    const formulario = document.getElementById('form-contacto');
+    const contador = document.getElementById('contador-mensaje');
+
+    if (!formulario || !contador) {
+        return;
+    }
+
+    const textarea = formulario.elements.mensaje;
+
+    contador.textContent = `${textarea.value.length}/${textarea.maxLength}`;
+}
+
+export function actualizarTelefonoObligatorio() {
+    const formulario = document.getElementById('form-contacto');
+
+    if (!formulario) {
+        return;
+    }
+
+    const prefiereLlamada = formulario.elements.prefiereLlamada.checked;
+
+    formulario.elements.telefono.required = prefiereLlamada;
+}
+
+function crearCampo(id, texto, tipo, autocomplete, required = true) {
+    const contenedor = document.createElement('div');
+    contenedor.className = 'formulario__campo';
+
+    const label = document.createElement('label');
+    label.setAttribute('for', id);
+    label.textContent = texto;
+
+    const input = document.createElement('input');
+    input.id = id;
+    input.name = id;
+    input.type = tipo;
+    input.required = required;
+    input.autocomplete = autocomplete;
+
+    contenedor.append(label, input);
+
+    return contenedor;
+}
+
+function crearPreferenciaLlamada() {
+    const contenedor = document.createElement('div');
+    contenedor.className = 'formulario__condiciones';
+
+    const check = document.createElement('input');
+    check.id = 'prefiereLlamada';
+    check.name = 'prefiereLlamada';
+    check.type = 'checkbox';
+
+    const label = document.createElement('label');
+    label.setAttribute('for', 'prefiereLlamada');
+    label.textContent = 'Prefiero que me llaméis';
+
+    contenedor.append(check, label);
+
+    return contenedor;
+}
+
+function crearCampoMotivo() {
+    const contenedor = document.createElement('div');
+    contenedor.className = 'formulario__campo';
+
+    const label = document.createElement('label');
+    label.setAttribute('for', 'motivo');
+    label.textContent = 'Motivo';
+
+    const select = document.createElement('select');
+    select.id = 'motivo';
+    select.name = 'motivo';
+    select.required = true;
+
+    const opciones = [
+        { valor: '', texto: 'Selecciona un motivo' },
+        { valor: 'Reservar habitación', texto: 'Reservar habitación' },
+        { valor: 'Incidencia con la reserva', texto: 'Incidencia con la reserva' },
+        { valor: 'Proponer una actividad', texto: 'Proponer una actividad' },
+        { valor: 'Otro', texto: 'Otro' }
+    ];
+
+    opciones.forEach(({ valor, texto }) => {
+        const opcion = document.createElement('option');
+        opcion.value = valor;
+        opcion.textContent = texto;
+        select.appendChild(opcion);
+    });
+
+    contenedor.append(label, select);
+
+    return contenedor;
+}
+
+function crearCampoMensaje() {
+    const contenedor = document.createElement('div');
+    contenedor.className = 'formulario__campo';
+
+    const label = document.createElement('label');
+    label.setAttribute('for', 'mensaje');
+    label.textContent = 'Mensaje';
+
+    const textarea = document.createElement('textarea');
+    textarea.id = 'mensaje';
+    textarea.name = 'mensaje';
+    textarea.rows = 5;
+    textarea.required = true;
+    textarea.minLength = 20;
+    textarea.maxLength = 500;
+
+    const contador = document.createElement('p');
+    contador.id = 'contador-mensaje';
+    contador.className = 'formulario__contador';
+    contador.textContent = '0/500';
+
+    contenedor.append(label, textarea, contador);
+
+    return contenedor;
+}
+
+function formatearFechaHora(valor) {
+    if (!valor) {
+        return '';
+    }
+
+    return new Date(valor).toLocaleString('es-ES', {
+        dateStyle: 'short',
+        timeStyle: 'short'
+    });
+}
