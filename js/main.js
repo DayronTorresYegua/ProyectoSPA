@@ -1,7 +1,16 @@
 import { tareas, empleados } from './datos.js';
 
+const COLECCION_USUARIOS = 'usuarios';
+
 document.addEventListener('DOMContentLoaded', () => {
-    mostrarTareas();
+    if (document.getElementById('listaTareas')) {
+        mostrarTareas();
+    }
+
+    const contenedorRegistro = document.getElementById('pagina-registro');
+    if (contenedorRegistro) {
+        inicializarRegistro(contenedorRegistro);
+    }
 });
 
 function mostrarTareas() {
@@ -85,4 +94,117 @@ function mostrarInformacionTarea(tarea) {
 
     document.body.appendChild(ficha);
     ficha.classList.add('ficha--abierta');
+}
+
+function inicializarRegistro(contenedor) {
+    const formulario = crearFormularioRegistro();
+
+    contenedor.appendChild(formulario);
+
+    formulario.addEventListener('submit', manejarEnvioRegistro);
+}
+
+function crearFormularioRegistro() {
+    const formulario = document.createElement('form');
+    formulario.id = 'form-registro';
+    formulario.className = 'formulario';
+
+    const titulo = document.createElement('h1');
+    titulo.textContent = 'Crear cuenta';
+
+    formulario.appendChild(titulo);
+
+    const campos = [
+        { id: 'nombre', texto: 'Nombre de usuario', tipo: 'text', autocomplete: 'name' },
+        { id: 'email', texto: 'Correo electrónico', tipo: 'email', autocomplete: 'email' },
+        { id: 'password', texto: 'Contraseña', tipo: 'password', autocomplete: 'new-password' },
+        { id: 'repeatPassword', texto: 'Repetir contraseña', tipo: 'password', autocomplete: 'new-password' },
+        { id: 'fechaNacimiento', texto: 'Fecha de nacimiento', tipo: 'date', autocomplete: 'bday' }
+    ];
+
+    campos.forEach(({ id, texto, tipo, autocomplete }) => {
+        const contenedor = document.createElement('div');
+        contenedor.className = 'formulario__campo';
+
+        const label = document.createElement('label');
+        label.setAttribute('for', id);
+        label.textContent = texto;
+
+        const input = document.createElement('input');
+        input.id = id;
+        input.name = id;
+        input.type = tipo;
+        input.required = true;
+        input.autocomplete = autocomplete;
+
+        contenedor.append(label, input);
+        formulario.appendChild(contenedor);
+    });
+
+    const divCondiciones = document.createElement('div');
+    divCondiciones.className = 'formulario__condiciones';
+
+    const checkCondiciones = document.createElement('input');
+    checkCondiciones.id = 'condiciones';
+    checkCondiciones.name = 'condiciones';
+    checkCondiciones.type = 'checkbox';
+    checkCondiciones.required = true;
+
+    const labelCondiciones = document.createElement('label');
+    labelCondiciones.setAttribute('for', 'condiciones');
+    labelCondiciones.textContent = 'Acepto las condiciones';
+
+    divCondiciones.append(checkCondiciones, labelCondiciones);
+
+    const acciones = document.createElement('div');
+    acciones.className = 'formulario__acciones';
+
+    const boton = document.createElement('button');
+    boton.type = 'submit';
+    boton.className = 'formulario__boton';
+    boton.textContent = 'Registrar';
+
+    acciones.appendChild(boton);
+    formulario.append(divCondiciones, acciones);
+
+    return formulario;
+}
+
+function manejarEnvioRegistro(evento) {
+    evento.preventDefault();
+
+    const formulario = evento.currentTarget;
+    const nombre = formulario.elements.nombre.value.trim();
+    const email = formulario.elements.email.value.trim();
+    const fechaNacimiento = formulario.elements.fechaNacimiento.value;
+
+    // La contraseña no se guarda.
+    guardarUsuario({ nombre, email, fechaNacimiento });
+
+    formulario.reset();
+}
+
+function obtenerUsuarios() {
+    try {
+        return JSON.parse(localStorage.getItem(COLECCION_USUARIOS)) || [];
+    } catch (error) {
+        console.error(`No se pudo leer la colección "${COLECCION_USUARIOS}":`, error);
+        return [];
+    }
+}
+
+function guardarUsuario(usuario) {
+    const usuarios = obtenerUsuarios();
+    const nuevoId = usuarios.length > 0
+        ? Math.max(...usuarios.map((u) => u.id)) + 1
+        : 1;
+
+    const nuevoUsuario = { ...usuario, id: nuevoId };
+
+    localStorage.setItem(
+        COLECCION_USUARIOS,
+        JSON.stringify([...usuarios, nuevoUsuario])
+    );
+
+    return nuevoUsuario;
 }

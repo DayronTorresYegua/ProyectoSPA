@@ -196,3 +196,73 @@ main section {
     color: var(--background-color);
     cursor: pointer;
 }
+
+#pagina-registro {
+    max-width: 65%;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    display: grid;
+    gap: 2rem;
+}
+
+.formulario {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 2rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    background-color: var(--background-color);
+}
+
+.formulario h1 {
+    padding: 0;
+    font-size: 2rem;
+}
+
+.formulario__campo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.formulario__campo label {
+    color: var(--color-text-primary);
+    font-weight: 600;
+}
+
+.formulario__campo input {
+    width: 100%;
+    padding: 0.5rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.25rem;
+    font-size: 1rem;
+    color: var(--color-text-primary);
+}
+
+.formulario__campo input:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 1px;
+}
+
+.formulario__condiciones {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-text-primary);
+}
+
+.formulario__acciones {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.formulario__boton {
+    padding: 0.5rem 1rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background-color: var(--primary-color);
+    color: var(--background-color);
+    cursor: pointer;
+    font-weight: 600;
+}
