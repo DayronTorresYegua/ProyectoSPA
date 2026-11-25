@@ -263,11 +263,27 @@ main section {
     font-size: 0.85rem;
 }
 
+.formulario__error-campo {
+    display: block;
+    color: #b00020;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.formulario__campo--error {
+    border-color: #b00020 !important;
+}
+
 .formulario__condiciones {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
     color: var(--color-text-primary);
+}
+
+.formulario__condiciones .formulario__error-campo {
+    flex-basis: 100%;
 }
 
 .formulario__acciones {

@@ -1,22 +1,77 @@
+function crearError(id) {
+    const error = document.createElement('small');
+    error.id = `error-${id}`;
+    error.className = 'formulario__error-campo';
+    error.dataset.errorPara = id;
+    error.setAttribute('role', 'alert');
+
+    return error;
+}
+
+function fechaISO(fecha) {
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+
+    return `${anio}-${mes}-${dia}`;
+}
+
+export function mostrarErrorCampo(campo, mensaje) {
+    const error = document.getElementById(`error-${campo.id}`);
+
+    campo.setAttribute('aria-invalid', mensaje ? 'true' : 'false');
+    campo.classList.toggle('formulario__campo--error', Boolean(mensaje));
+
+    if (error) {
+        error.textContent = mensaje || '';
+    }
+}
+
+export function limpiarErrores(formulario) {
+    formulario.querySelectorAll('[data-error-para]').forEach((error) => {
+        error.textContent = '';
+    });
+
+    formulario.querySelectorAll('[aria-invalid="true"]').forEach((campo) => {
+        campo.setAttribute('aria-invalid', 'false');
+        campo.classList.remove('formulario__campo--error');
+    });
+}
+
 export function crearFormularioRegistro() {
     const formulario = document.createElement('form');
     formulario.id = 'form-registro';
     formulario.className = 'formulario';
+    formulario.noValidate = true;
 
     const titulo = document.createElement('h1');
     titulo.textContent = 'Crear cuenta';
 
     formulario.appendChild(titulo);
 
+    const hoy = new Date();
     const campos = [
         { id: 'nombre', texto: 'Nombre de usuario', tipo: 'text', autocomplete: 'name' },
         { id: 'email', texto: 'Correo electrónico', tipo: 'email', autocomplete: 'email' },
-        { id: 'password', texto: 'Contraseña', tipo: 'password', autocomplete: 'new-password' },
-        { id: 'repeatPassword', texto: 'Repetir contraseña', tipo: 'password', autocomplete: 'new-password' },
-        { id: 'fechaNacimiento', texto: 'Fecha de nacimiento', tipo: 'date', autocomplete: 'bday' }
+        { id: 'password', texto: 'Contraseña', tipo: 'password', autocomplete: 'new-password', minLength: 8 },
+        {
+            id: 'repeatPassword',
+            texto: 'Repetir contraseña',
+            tipo: 'password',
+            autocomplete: 'new-password',
+            minLength: 8
+        },
+        {
+            id: 'fechaNacimiento',
+            texto: 'Fecha de nacimiento',
+            tipo: 'date',
+            autocomplete: 'bday',
+            min: '1900-01-01',
+            max: fechaISO(new Date(hoy.getFullYear() - 16, hoy.getMonth(), hoy.getDate()))
+        }
     ];
 
-    campos.forEach(({ id, texto, tipo, autocomplete }) => {
+    campos.forEach(({ id, texto, tipo, autocomplete, minLength, min, max }) => {
         const contenedor = document.createElement('div');
         contenedor.className = 'formulario__campo';
 
@@ -31,7 +86,22 @@ export function crearFormularioRegistro() {
         input.required = true;
         input.autocomplete = autocomplete;
 
-        contenedor.append(label, input);
+        if (minLength) {
+            input.minLength = minLength;
+        }
+
+        if (min) {
+            input.min = min;
+        }
+
+        if (max) {
+            input.max = max;
+        }
+
+        input.setAttribute('aria-describedby', `error-${id}`);
+        input.setAttribute('aria-invalid', 'false');
+
+        contenedor.append(label, input, crearError(id));
         formulario.appendChild(contenedor);
     });
 
@@ -43,12 +113,14 @@ export function crearFormularioRegistro() {
     checkCondiciones.name = 'condiciones';
     checkCondiciones.type = 'checkbox';
     checkCondiciones.required = true;
+    checkCondiciones.setAttribute('aria-describedby', 'error-condiciones');
+    checkCondiciones.setAttribute('aria-invalid', 'false');
 
     const labelCondiciones = document.createElement('label');
     labelCondiciones.setAttribute('for', 'condiciones');
     labelCondiciones.textContent = 'Acepto las condiciones';
 
-    divCondiciones.append(checkCondiciones, labelCondiciones);
+    divCondiciones.append(checkCondiciones, labelCondiciones, crearError('condiciones'));
 
     const acciones = document.createElement('div');
     acciones.className = 'formulario__acciones';
@@ -292,6 +364,7 @@ export function crearFormularioContacto() {
     const formulario = document.createElement('form');
     formulario.id = 'form-contacto';
     formulario.className = 'formulario';
+    formulario.noValidate = true;
 
     const titulo = document.createElement('h1');
     titulo.textContent = 'Contacto';
@@ -461,8 +534,10 @@ function crearCampo(id, texto, tipo, autocomplete, required = true) {
     input.type = tipo;
     input.required = required;
     input.autocomplete = autocomplete;
+    input.setAttribute('aria-describedby', `error-${id}`);
+    input.setAttribute('aria-invalid', 'false');
 
-    contenedor.append(label, input);
+    contenedor.append(label, input, crearError(id));
 
     return contenedor;
 }
@@ -497,6 +572,8 @@ function crearCampoMotivo() {
     select.id = 'motivo';
     select.name = 'motivo';
     select.required = true;
+    select.setAttribute('aria-describedby', 'error-motivo');
+    select.setAttribute('aria-invalid', 'false');
 
     const opciones = [
         { valor: '', texto: 'Selecciona un motivo' },
@@ -513,7 +590,7 @@ function crearCampoMotivo() {
         select.appendChild(opcion);
     });
 
-    contenedor.append(label, select);
+    contenedor.append(label, select, crearError('motivo'));
 
     return contenedor;
 }
@@ -533,13 +610,15 @@ function crearCampoMensaje() {
     textarea.required = true;
     textarea.minLength = 20;
     textarea.maxLength = 500;
+    textarea.setAttribute('aria-describedby', 'contador-mensaje error-mensaje');
+    textarea.setAttribute('aria-invalid', 'false');
 
     const contador = document.createElement('p');
     contador.id = 'contador-mensaje';
     contador.className = 'formulario__contador';
     contador.textContent = '0/500';
 
-    contenedor.append(label, textarea, contador);
+    contenedor.append(label, textarea, contador, crearError('mensaje'));
 
     return contenedor;
 }
