@@ -266,3 +266,69 @@ main section {
     cursor: pointer;
     font-weight: 600;
 }
+
+.formulario__boton--secundario {
+    background-color: var(--surface-color);
+    color: var(--color-text-primary);
+}
+
+.usuarios {
+    max-width: 100%;
+    margin: 0;
+    padding: 2rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+}
+
+.usuarios h2 {
+    padding-top: 0;
+    font-size: 1.75rem;
+}
+
+.usuarios__lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 1rem;
+}
+
+.usuarios__vacio {
+    color: var(--color-text-primary);
+}
+
+.usuario {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.5rem;
+}
+
+.usuario__nombre {
+    color: var(--color-text-primary);
+    font-size: 1.1rem;
+}
+
+.usuario__dato {
+    color: var(--color-text-primary);
+    font-size: 0.95rem;
+}
+
+.usuario__acciones {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.usuario__boton {
+    padding: 0.4rem 0.65rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background-color: var(--primary-color);
+    color: var(--background-color);
+    cursor: pointer;
+}
+
+.usuario__boton--peligro {
+    background-color: #c62828;
+}
