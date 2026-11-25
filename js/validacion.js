@@ -1,98 +1,78 @@
+const texto = (valor) => String(valor ?? '').trim();
+const obligatorio = (valor, mensaje) => texto(valor) === '' ? mensaje : null;
+
 function fechaISO(fecha) {
     const anio = fecha.getFullYear();
     const mes = String(fecha.getMonth() + 1).padStart(2, '0');
     const dia = String(fecha.getDate()).padStart(2, '0');
-
     return `${anio}-${mes}-${dia}`;
 }
 
-function fechaHaceAnios(anios) {
+function haceAnios(anios) {
     const hoy = new Date();
-
     return fechaISO(new Date(hoy.getFullYear() - anios, hoy.getMonth(), hoy.getDate()));
 }
 
 export function validarNombre(valor) {
-    return String(valor ?? '').trim() === ''
-        ? 'Introduce tu nombre.'
-        : null;
+    return obligatorio(valor, 'Introduce tu nombre.');
 }
 
 export function validarEmail(valor) {
-    const email = String(valor ?? '').trim();
+    const email = texto(valor);
 
-    if (email === '') {
-        return 'Introduce tu correo electrónico.';
-    }
-
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-        ? null
-        : 'Introduce un correo electrónico válido.';
+    return obligatorio(email, 'Introduce tu correo electrónico.')
+        || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+            ? null
+            : 'Introduce un correo electrónico válido.');
 }
 
 export function validarContrasenia(valor, minimo = 8) {
-    const contrasenia = String(valor ?? '');
+    const pass = String(valor ?? '');
 
-    if (contrasenia === '') {
-        return 'Introduce una contraseña.';
-    }
-
-    if (contrasenia.length < minimo) {
-        return `La contraseña debe tener al menos ${minimo} caracteres.`;
-    }
-
-    if (!/[A-Z]/.test(contrasenia)) {
-        return 'La contraseña debe incluir al menos una mayúscula.';
-    }
-
-    if (!/\d/.test(contrasenia)) {
-        return 'La contraseña debe incluir al menos un número.';
-    }
-
-    return null;
+    return obligatorio(pass, 'Introduce una contraseña.')
+        || (pass.length < minimo ? `La contraseña debe tener al menos ${minimo} caracteres.` : null)
+        || (!/[A-Z]/.test(pass) ? 'La contraseña debe incluir al menos una mayúscula.' : null)
+        || (!/\d/.test(pass) ? 'La contraseña debe incluir al menos un número.' : null);
 }
 
 export function validarRepetirContrasenia(valor, contrasenia) {
-    const repeticion = String(valor ?? '');
+    const repeticion = texto(valor);
 
-    if (repeticion === '') {
-        return 'Repite la contraseña.';
-    }
-
-    return repeticion === String(contrasenia ?? '')
-        ? null
-        : 'Las contraseñas no coinciden.';
+    return obligatorio(repeticion, 'Repite la contraseña.')
+        || (repeticion === texto(contrasenia) ? null : 'Las contraseñas no coinciden.');
 }
 
-export function validarFechaNacimiento(valor, fechaMaxima = fechaHaceAnios(16)) {
-    const fecha = String(valor ?? '');
+export function validarFechaNacimiento(valor, fechaMaxima = haceAnios(16)) {
+    const fecha = texto(valor);
 
-    if (fecha === '') {
+    if (!fecha) {
         return 'Introduce tu fecha de nacimiento.';
     }
 
-    if (fecha > fechaISO(new Date())) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        return 'Introduce una fecha de nacimiento válida.';
+    }
+
+    const nacimiento = new Date(`${fecha}T00:00:00`);
+
+    if (nacimiento > new Date()) {
         return 'La fecha de nacimiento no puede ser futura.';
     }
 
-    if (fecha > fechaMaxima) {
-        return 'Debes tener al menos 16 años.';
-    }
-
-    return null;
+    return nacimiento > new Date(`${fechaMaxima}T00:00:00`)
+        ? 'Debes tener al menos 16 años.'
+        : null;
 }
 
 export function validarCondiciones(aceptadas) {
-    return aceptadas
-        ? null
-        : 'Debes aceptar las condiciones.';
+    return aceptadas ? null : 'Debes aceptar las condiciones.';
 }
 
-export function validarTelefono(valor, obligatorio = false) {
-    const telefono = String(valor ?? '').trim();
+export function validarTelefono(valor, obligatorioLlamar = false) {
+    const telefono = texto(valor);
 
-    if (telefono === '') {
-        return obligatorio ? 'Introduce un teléfono para que podamos llamarte.' : null;
+    if (!telefono) {
+        return obligatorioLlamar ? 'Introduce un teléfono para que podamos llamarte.' : null;
     }
 
     const normalizado = telefono.replace(/[\s.-]/g, '');
@@ -103,25 +83,13 @@ export function validarTelefono(valor, obligatorio = false) {
 }
 
 export function validarMotivo(valor) {
-    return String(valor ?? '').trim() === ''
-        ? 'Selecciona un motivo.'
-        : null;
+    return obligatorio(valor, 'Selecciona un motivo.');
 }
 
 export function validarMensaje(valor, minimo = 20, maximo = 500) {
     const mensaje = String(valor ?? '');
 
-    if (mensaje.trim() === '') {
-        return 'Escribe tu mensaje.';
-    }
-
-    if (mensaje.trim().length < minimo) {
-        return `El mensaje debe tener al menos ${minimo} caracteres.`;
-    }
-
-    if (mensaje.length > maximo) {
-        return `El mensaje no puede superar los ${maximo} caracteres.`;
-    }
-
-    return null;
+    return obligatorio(mensaje, 'Escribe tu mensaje.')
+        || (mensaje.trim().length < minimo ? `El mensaje debe tener al menos ${minimo} caracteres.` : null)
+        || (mensaje.length > maximo ? `El mensaje no puede superar los ${maximo} caracteres.` : null);
 }
