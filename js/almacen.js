@@ -1,34 +1,40 @@
-const colecciones = new Map();
+const URL_API = 'http://localhost:3000';
 
-export function obtenerTodos(coleccion) {
-    return colecciones.get(coleccion) || [];
+async function pedir(coleccion, method, id, dato) {
+    const ruta = id === undefined ? coleccion : `${coleccion}/${id}`;
+    const opciones = { method };
+
+    if (dato !== undefined) {
+        opciones.headers = { 'Content-Type': 'application/json' };
+        opciones.body = JSON.stringify(dato);
+    }
+
+    const respuesta = await fetch(`${URL_API}/${ruta}`, opciones);
+    if (!respuesta.ok) {
+        throw new Error(`Error ${respuesta.status} en ${method} /${ruta}`);
+    }
+
+    if (respuesta.status !== 204) return respuesta.json();
 }
 
-export function obtenerPorId(coleccion, id) {
-    return obtenerTodos(coleccion).find((dato) => dato.id === Number(id)) || null;
+export async function obtenerTodos(coleccion) {
+    return pedir(coleccion, 'GET');
 }
 
-export function crear(coleccion, dato) {
-    const datos = obtenerTodos(coleccion);
-    const nuevo = { ...dato, id: Math.max(0, ...datos.map((d) => d.id)) + 1 };
-    colecciones.set(coleccion, [...datos, nuevo]);
-    return nuevo;
+export async function obtenerPorId(coleccion, id) {
+    return pedir(coleccion, 'GET', id);
 }
 
-export function actualizar(coleccion, id, dato) {
-    const datos = obtenerTodos(coleccion);
-    const indice = datos.findIndex((d) => d.id === Number(id));
-    if (indice === -1) return null;
-
-    datos[indice] = { ...datos[indice], ...dato, id: Number(id) };
-    return datos[indice];
+export async function crear(coleccion, dato) {
+    const { id, ...datos } = dato;
+    return pedir(coleccion, 'POST', undefined, datos);
 }
 
-export function borrar(coleccion, id) {
-    const datos = obtenerTodos(coleccion);
-    const restantes = datos.filter((d) => d.id !== Number(id));
-    if (restantes.length === datos.length) return false;
+export async function actualizar(coleccion, id, dato) {
+    return pedir(coleccion, 'PATCH', id, dato);
+}
 
-    colecciones.set(coleccion, restantes);
+export async function borrar(coleccion, id) {
+    await pedir(coleccion, 'DELETE', id);
     return true;
 }

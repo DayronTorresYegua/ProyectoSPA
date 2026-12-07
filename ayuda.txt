@@ -1,0 +1,1 @@
+Pulsa sobre una tarea para ver su fecha y a quién está asignada. En esta lista solo aparecen las tareas que quedan pendientes.

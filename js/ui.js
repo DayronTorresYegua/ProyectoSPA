@@ -71,7 +71,8 @@ export function crearFormularioRegistro() {
         <div class="formulario__acciones">
             <button type="submit" class="formulario__boton">Registrar</button>
             <button type="button" id="cancelar-edicion" class="formulario__boton formulario__boton--secundario" hidden>Cancelar edición</button>
-        </div>`;
+        </div>
+        <p id="estadoRegistro" role="status"></p>`;
 
     return formulario;
 }
@@ -110,7 +111,8 @@ export function crearFormularioContacto() {
         </div>
         <div class="formulario__acciones">
             <button type="submit" class="formulario__boton">Enviar</button>
-        </div>`;
+        </div>
+        <p id="estadoContacto" role="status"></p>`;
 
     return formulario;
 }
@@ -119,7 +121,10 @@ function crearSeccion(titulo, idLista, clase) {
     const seccion = el('section', clase);
     const lista = el('div', `${clase}__lista`);
     lista.id = idLista;
-    seccion.append(el('h2', null, titulo), lista);
+    const estado = el('p');
+    estado.id = `${idLista}Estado`;
+    estado.setAttribute('role', 'status');
+    seccion.append(el('h2', null, titulo), estado, lista);
 
     lista.addEventListener('click', (evento) => {
         const boton = evento.target.closest('button[data-accion]');
@@ -298,21 +303,18 @@ function formatearFechaHora(valor) {
 
 export function renderizarTareas(tareas, empleados) {
     const lista = document.getElementById('listaTareas');
-    lista.replaceChildren()
+    lista.replaceChildren();
 
-    if (tareas.length === 0) {
-        const textoSiVacia = el('h1', '', 'No hay tareas')
-        lista.append(textoSiVacia)
+    const pendientes = tareas.filter((tarea) => tarea.completada === false);
+    if (pendientes.length === 0) {
+        lista.append(el('p', '', 'No hay tareas pendientes.'));
+        return;
     }
-    tareas.forEach((tarea) => {
-        const empleado = empleados.find(empleado => empleado.id === tarea.empleadoId)
-        if (tarea.completada === false){
-            lista.append(crearTarea(tarea, empleado))
-        } else {
-            return
-        }
+
+    pendientes.forEach((tarea) => {
+        const empleado = empleados.find((empleado) => empleado.id === tarea.empleadoId);
+        lista.append(crearTarea(tarea, empleado));
     });
-    
 }
 
 function crearTarea(tarea, empleado) {

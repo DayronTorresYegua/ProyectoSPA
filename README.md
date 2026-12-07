@@ -93,6 +93,10 @@ Lo que más me costó fue separar `main.js` en dos archivos: `ui.js` crea y actu
 ## Preparación de la API
 
 - Los empleados y las tareas están en `db.json`, junto con las colecciones de usuarios y mensajes.
-- Hasta que conecte `almacen.js` a la API, el listado de tareas sale vacío y los cambios de los formularios se pierden al recargar o cambiar de página.
 - El formulario de contacto recuerda el nombre y el correo durante 30 días con una cookie.
 
+## Parte 1 · Asincronía
+
+- Las tareas, los usuarios y los mensajes se leen desde la API. Cuando guardo o borro algo, el cambio se queda en `db.json`.
+- Uso `async/await` para esperar a que el servidor responda. Mientras tanto se ve un aviso y, si falla el guardado, el formulario conserva lo que he escrito.
+- En Mis tareas se puede abrir la ayuda. La cargo con `fetch` y leo el fichero con `response.text()`. Los datos de la API se leen con `response.json()`.
