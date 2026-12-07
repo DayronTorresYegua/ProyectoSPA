@@ -1,5 +1,11 @@
 # ProyectoSPA
 
+## Cómo arrancar el proyecto
+
+1. Abre una terminal en la carpeta del proyecto y ejecuta `npm install`.
+2. Ejecuta `npm run api` y deja esa terminal abierta. La API se abre en `http://localhost:3000` y usa los datos de `db.json`.
+3. Abre `index.html` con Live Server desde VS Code. Si prefieres usar Python, abre otra terminal en la carpeta del proyecto, ejecuta `python3 -m http.server 5500` y entra en `http://localhost:5500`.
+
 # Parte 1 · Planificación
 
 ## 1. Backlog
@@ -78,11 +84,15 @@
 - Parte 4: editar y borrar usan delegación de eventos; no hay `onclick` en el HTML.
 - Los datos siguen disponibles al recargar la página.
 
-## Qué falta
-
-- Usar una **cookie** real para recordar nombre y correo, ahora se usa `localStorage`.
-
 ## Qué me ha costado más
 
 Lo que más me costó fue separar `main.js` en dos archivos: `ui.js` crea y actualiza el DOM, y `main.js` guarda el estado, conecta los eventos y persiste los datos.
+
+# Hito 3
+
+## Preparación de la API
+
+- Los empleados y las tareas están en `db.json`, junto con las colecciones de usuarios y mensajes.
+- Hasta que conecte `almacen.js` a la API, el listado de tareas sale vacío y los cambios de los formularios se pierden al recargar o cambiar de página.
+- El formulario de contacto recuerda el nombre y el correo durante 30 días con una cookie.
 

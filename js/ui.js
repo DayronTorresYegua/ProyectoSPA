@@ -298,26 +298,40 @@ function formatearFechaHora(valor) {
 
 export function renderizarTareas(tareas, empleados) {
     const lista = document.getElementById('listaTareas');
+    lista.replaceChildren()
 
+    if (tareas.length === 0) {
+        const textoSiVacia = el('h1', '', 'No hay tareas')
+        lista.append(textoSiVacia)
+    }
     tareas.forEach((tarea) => {
-        const botonTarea = el('button', 'tarea__boton', 'Marcar como completada');
-        botonTarea.type = 'button';
-
-        const tarjeta = el('article', 'tarea');
-        tarjeta.append(
-            el('h2', 'tarea__titulo', tarea.titulo),
-            el('p', 'tarea__descripcion', tarea.descripcion),
-            botonTarea
-        );
-
-        tarjeta.addEventListener('click', () => mostrarFichaTarea(tarea, empleados));
-        botonTarea.addEventListener('click', (evento) => evento.stopPropagation());
-        lista.append(tarjeta);
+        const empleado = empleados.find(empleado => empleado.id === tarea.empleadoId)
+        if (tarea.completada === false){
+            lista.append(crearTarea(tarea, empleado))
+        } else {
+            return
+        }
     });
+    
 }
 
-function mostrarFichaTarea(tarea, empleados) {
-    const empleado = empleados.find((e) => e.id === tarea.empleadoId);
+function crearTarea(tarea, empleado) {
+    const botonTarea = el('button', 'tarea__boton', 'Marcar como completada');
+    botonTarea.type = 'button';
+
+    const tarjeta = el('article', 'tarea');
+    tarjeta.append(
+        el('h2', 'tarea__titulo', tarea.titulo),
+        el('p', 'tarea__descripcion', tarea.descripcion),
+        botonTarea
+    );
+    tarjeta.addEventListener('click', () => mostrarFichaTarea(tarea, empleado));
+    botonTarea.addEventListener('click', (evento) => evento.stopPropagation());
+
+    return tarjeta
+}
+
+function mostrarFichaTarea(tarea, empleado) {
     const ficha = el('div', 'ficha');
     const contenido = el('div', 'ficha__contenido');
     const cerrar = el('button', 'ficha__boton', 'Cerrar');
@@ -329,6 +343,7 @@ function mostrarFichaTarea(tarea, empleados) {
         el('p', 'ficha__descripcion', tarea.descripcion),
         el('p', 'ficha__dato', 'Estado: ' + (tarea.completada ? 'Completada' : 'Pendiente')),
         el('p', 'ficha__dato', 'Asignada a: ' + (empleado ? empleado.nombre : 'Sin asignar')),
+        el('p', 'ficha__dato', 'Fecha: ' + formatearFecha(tarea.fecha)),
         cerrar
     );
 
@@ -339,3 +354,4 @@ function mostrarFichaTarea(tarea, empleados) {
     document.body.append(ficha);
     ficha.classList.add('ficha--abierta');
 }
+

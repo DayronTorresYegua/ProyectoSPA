@@ -1,4 +1,3 @@
-import { tareas, empleados } from './datos.js';
 import * as almacen from './almacen.js';
 import * as ui from './ui.js';
 import * as validar from './validacion.js';
@@ -9,7 +8,11 @@ let validacionRegistro;
 let validacionContacto;
 
 document.addEventListener('DOMContentLoaded', () => {
-    if (document.getElementById('listaTareas')) ui.renderizarTareas(tareas, empleados);
+    if (document.getElementById('listaTareas')) {
+        const tareas = almacen.obtenerTodos('tareas');
+        const empleados = almacen.obtenerTodos('empleados');
+        ui.renderizarTareas(tareas, empleados);
+    }
     if (document.getElementById('pagina-registro')) inicializarRegistro();
     if (document.getElementById('pagina-contacto')) inicializarContacto();
 });
@@ -74,7 +77,7 @@ function inicializarRegistro() {
         evento.preventDefault();
         if (!validacionRegistro.validarTodo()) return;
 
-        const usuario = ui.leerDatosFormulario(); // La contraseña no se guarda.
+        const usuario = ui.leerDatosFormulario();
         if (idEnEdicion === null) {
             almacen.crear('usuarios', usuario);
         } else {
@@ -186,22 +189,23 @@ function pintarMensajes() {
 }
 
 function guardarRecordado(nombre, email) {
-    localStorage.setItem('contactoRecordado', JSON.stringify({
-        nombre,
-        email,
-        caduca: Date.now() + DIAS_RECORDADO * 24 * 60 * 60 * 1000
-    }));
+    const datos = encodeURIComponent(JSON.stringify({ nombre, email }));
+    const segundos = DIAS_RECORDADO * 24 * 60 * 60;
+    document.cookie = `contactoRecordado=${datos}; Max-Age=${segundos}; Path=/; SameSite=Lax`;
 }
 
 function leerRecordado() {
+    const prefijo = 'contactoRecordado=';
+    const cookie = document.cookie.split(';').map((parte) => parte.trim())
+        .find((parte) => parte.startsWith(prefijo));
+    if (!cookie) return null;
+
     try {
-        const datos = JSON.parse(localStorage.getItem('contactoRecordado'));
-        if (datos && datos.caduca > Date.now()) return datos;
+        return JSON.parse(decodeURIComponent(cookie.slice(prefijo.length)));
     } catch (error) {
         console.warn('Recordado de contacto no válido:', error);
+        return null;
     }
-    localStorage.removeItem('contactoRecordado');
-    return null;
 }
 
 function rellenarRecordado() {

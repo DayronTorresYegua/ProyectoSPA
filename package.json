@@ -1,0 +1,25 @@
+{
+  "name": "proyectospa",
+  "version": "1.0.0",
+  "description": "| Prioridad | Funcionalidad | Estado | | --- | --- | --- | | Alta | Inicio con hotel asignado y botón «Acceder» | Terminada | | Alta | Inicio sin hotel («No hay hoteles asignados») | Pendiente | | Alta | Listado de tareas del empleado | Terminada | | Media | Marcar tarea como completada | Pendiente | | Media | Registro de cuenta | Terminada | | Media | Inicio de sesión | Pendiente | | Media | Acciones del jefe | Pendiente | | Media | Crear hotel | Pendiente | | Baja | Crear y editar tareas desde Acciones | Pendiente | | Baja | Asignar hoteles y empleados | Pendiente |",
+  "main": "index.js",
+  "scripts": {
+    "api": "json-server --watch db.json",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DayronTorresYegua/ProyectoSPA.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/DayronTorresYegua/ProyectoSPA/issues"
+  },
+  "homepage": "https://github.com/DayronTorresYegua/ProyectoSPA#readme",
+  "devDependencies": {
+    "json-server": "0.17.4"
+  }
+}
