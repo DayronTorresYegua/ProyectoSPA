@@ -64,7 +64,7 @@
       "id": 3,
       "titulo": "Llevar camas a la zona de las 1000",
       "descripcion": "Son 8 camas; usar el carro grande.",
-      "completada": false,
+      "completada": true,
       "empleadoId": 3,
       "fecha": "2026-12-05"
     },
@@ -133,6 +133,21 @@
       "fecha": "2026-12-03"
     }
   ],
-  "usuarios": [],
+  "usuarios": [
+    {
+      "id": 1,
+      "nombre": "ana.demo",
+      "email": "ana.demo@example.com",
+      "fechaNacimiento": "2004-03-12",
+      "condiciones": true
+    },
+    {
+      "nombre": "yo",
+      "email": "prueba@prueba.com",
+      "fechaNacimiento": "2010-12-08",
+      "condiciones": true,
+      "id": 2
+    }
+  ],
   "mensajes": []
 }

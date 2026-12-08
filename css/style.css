@@ -22,6 +22,7 @@
 
 .cabecera__lista {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     list-style: none;
     gap: 1rem;
@@ -39,6 +40,13 @@
 .cabecera__icono {
     width: 1.5rem;
     height: 1.5rem;
+}
+
+.cabecera__sesion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
 }
 
 .cabecera a {
@@ -158,7 +166,6 @@ main section {
     cursor: pointer;
 }
 
-
 .ficha {
     display: none;
     position: fixed;
@@ -238,6 +245,11 @@ main section {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+}
+
+.formulario[hidden],
+.formulario__campo[hidden] {
+    display: none;
 }
 
 .formulario__campo label {
@@ -456,6 +468,11 @@ main section {
 
 .mensaje__boton--peligro {
     background-color: #c62828;
+}
+
+.mensaje__boton:disabled {
+    opacity: 0.6;
+    cursor: default;
 }
 
 @media (max-width: 768px) {

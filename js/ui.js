@@ -48,6 +48,84 @@ export function limpiarErrores(formulario) {
     });
 }
 
+export function insertarEnlaceContacto() {
+    const sesion = document.getElementById('cabeceraSesion');
+    const enlace = el('a', null, 'Contacto');
+    enlace.href = new URL('../pages/formularioContacto.html', import.meta.url);
+    const elemento = el('li');
+    elemento.append(enlace);
+    sesion.before(elemento);
+}
+
+export function pintarCabeceraSesion(usuario, alCerrarSesion) {
+    const cabecera = document.getElementById('cabeceraSesion');
+    const bienvenida = document.getElementById('bienvenida');
+    if (bienvenida) bienvenida.textContent = `Bienvenido, ${usuario?.nombre ?? 'Usuario'}`;
+
+    cabecera.replaceChildren();
+    if (usuario) {
+        const cerrar = el('button', 'formulario__boton', 'Cerrar sesión');
+        cerrar.type = 'button';
+        cerrar.addEventListener('click', alCerrarSesion);
+        cabecera.append(el('span', null, usuario.nombre), cerrar);
+        return;
+    }
+
+    const acceso = el('a', null, 'Iniciar sesión');
+    acceso.href = new URL('../pages/formularioInicioSesion.html', import.meta.url);
+    cabecera.append(acceso);
+}
+
+function crearCampoAcceso(nombre, etiqueta, tipo, autocomplete) {
+    const id = `acceso-${nombre}`;
+    const control = el('input');
+    control.name = nombre;
+    control.type = tipo;
+    control.autocomplete = autocomplete;
+    control.required = true;
+    control.setAttribute('aria-invalid', 'false');
+    control.setAttribute('aria-describedby', `error-${id}`);
+
+    const error = el('small', 'formulario__error-campo');
+    error.id = `error-${id}`;
+    error.dataset.errorPara = id;
+    error.setAttribute('role', 'alert');
+
+    const campo = crearCampo(control, id, etiqueta);
+    campo.append(error);
+    return campo;
+}
+
+export function crearFormularioAcceso() {
+    const formulario = el('form', 'formulario');
+    formulario.id = 'form-acceso';
+    formulario.noValidate = true;
+
+    const enviar = el('button', 'formulario__boton', 'Entrar');
+    enviar.type = 'submit';
+    const acciones = el('div', 'formulario__acciones');
+    acciones.append(enviar);
+
+    const registro = el('a', null, 'Crear cuenta');
+    registro.href = new URL('../pages/formularioRegistro.html', import.meta.url);
+    formulario.append(
+        el('h1', null, 'Iniciar sesión'),
+        crearCampoAcceso('nombre', 'Nombre de usuario', 'text', 'username'),
+        crearCampoAcceso('email', 'Correo electrónico', 'email', 'email'),
+        acciones,
+        crearEstado('estadoAcceso'),
+        registro
+    );
+    return formulario;
+}
+
+export function crearEstado(id) {
+    const estado = el('p');
+    estado.id = id;
+    estado.setAttribute('role', 'status');
+    return estado;
+}
+
 export function crearFormularioRegistro() {
     const formulario = el('form', 'formulario');
     formulario.id = 'form-registro';
@@ -207,6 +285,13 @@ export function renderizarMensajes(mensajes, { alBorrar }) {
     });
 }
 
+export function actualizarBotonesMensajes(habilitados) {
+    document.querySelectorAll('#listaMensajes .mensaje__boton--peligro').forEach((boton) => {
+        boton.disabled = !habilitados;
+        boton.title = habilitados ? '' : 'Inicia sesión para borrar mensajes';
+    });
+}
+
 const formRegistro = () => document.getElementById('form-registro');
 const formContacto = () => document.getElementById('form-contacto');
 
@@ -301,7 +386,7 @@ function formatearFechaHora(valor) {
         : '';
 }
 
-function crearCampoFiltro(control, id, texto) {
+function crearCampo(control, id, texto) {
     const campo = el('div', 'formulario__campo');
     const etiqueta = el('label', null, texto);
     etiqueta.htmlFor = id;
@@ -331,9 +416,9 @@ export function crearFiltrosTareas() {
 
     const filtros = el('div', 'tareas__filtros');
     filtros.append(
-        crearCampoFiltro(buscador, 'buscarTareas', 'Buscar tareas'),
-        crearCampoFiltro(empleado, 'filtroEmpleado', 'Empleado'),
-        crearCampoFiltro(orden, 'ordenTareas', 'Orden por fecha')
+        crearCampo(buscador, 'buscarTareas', 'Buscar tareas'),
+        crearCampo(empleado, 'filtroEmpleado', 'Empleado'),
+        crearCampo(orden, 'ordenTareas', 'Orden por fecha')
     );
     return filtros;
 }
