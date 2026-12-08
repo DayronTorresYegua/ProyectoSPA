@@ -10,7 +10,7 @@ let operacionEnCurso = false;
 
 document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('listaTareas')) {
-        pintarTareas();
+        inicializarTareas();
         cargarAyuda();
     }
     if (document.getElementById('pagina-registro')) inicializarRegistro();
@@ -36,14 +36,53 @@ async function ejecutarOperacion(idEstado, textoCarga, textoError, operacion) {
     }
 }
 
-async function pintarTareas() {
-    await ejecutarOperacion('resumenTareas', 'Cargando tareas…', 'No se pudieron cargar las tareas.', async () => {
-        const [tareas, empleados] = await Promise.all([
-            almacen.obtenerTodos('tareas'),
-            almacen.obtenerTodos('empleados')
-        ]);
-        ui.renderizarTareas(tareas, empleados);
-    });
+function inicializarTareas() {
+    const resumen = document.getElementById('resumenTareas');
+    resumen.before(ui.crearFiltrosTareas());
+
+    const buscador = document.getElementById('buscarTareas');
+    const filtroEmpleado = document.getElementById('filtroEmpleado');
+    const orden = document.getElementById('ordenTareas');
+    let empleados;
+    let ultimaBusqueda = 0;
+
+    async function pintarTareas() {
+        const numeroBusqueda = ++ultimaBusqueda;
+        const texto = buscador.value.trim();
+        const parametros = new URLSearchParams();
+        parametros.set('completada', 'false');
+        if (texto) parametros.set('q', texto);
+        if (filtroEmpleado.value) parametros.set('empleadoId', filtroEmpleado.value);
+        parametros.set('_sort', 'fecha');
+        parametros.set('_order', orden.value);
+
+        resumen.textContent = 'Cargando tareas…';
+
+        try {
+            const [tareas, datosEmpleados] = await Promise.all([
+                almacen.obtenerTodos('tareas', parametros),
+                empleados ?? almacen.obtenerTodos('empleados')
+            ]);
+            // Si el usuario ha cambiado los filtros, esta respuesta ya no sirve.
+            if (numeroBusqueda !== ultimaBusqueda) return;
+
+            if (!empleados) {
+                empleados = datosEmpleados;
+                ui.rellenarFiltroEmpleados(filtroEmpleado, empleados);
+            }
+            ui.renderizarTareas(tareas, empleados);
+            resumen.textContent = '';
+        } catch (error) {
+            if (numeroBusqueda !== ultimaBusqueda) return;
+            document.getElementById('listaTareas').replaceChildren();
+            resumen.textContent = `No se pudieron cargar las tareas. ${error.message}`;
+        }
+    }
+
+    buscador.addEventListener('input', pintarTareas);
+    filtroEmpleado.addEventListener('change', pintarTareas);
+    orden.addEventListener('change', pintarTareas);
+    pintarTareas();
 }
 
 async function cargarAyuda() {

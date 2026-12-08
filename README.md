@@ -100,3 +100,9 @@ Lo que más me costó fue separar `main.js` en dos archivos: `ui.js` crea y actu
 - Las tareas, los usuarios y los mensajes se leen desde la API. Cuando guardo o borro algo, el cambio se queda en `db.json`.
 - Uso `async/await` para esperar a que el servidor responda. Mientras tanto se ve un aviso y, si falla el guardado, el formulario conserva lo que he escrito.
 - En Mis tareas se puede abrir la ayuda. La cargo con `fetch` y leo el fichero con `response.text()`. Los datos de la API se leen con `response.json()`.
+
+## Parte 2 · Búsqueda, filtro y ordenación
+
+- En Mis tareas puedo buscar mientras escribo, filtrar por empleado y ordenar las tareas por fecha. Puedo usar las tres opciones a la vez.
+- Uso `URLSearchParams` para mandar todos los criterios a la API. Por ejemplo, `GET /tareas?completada=false&q=camas&empleadoId=3&_sort=fecha&_order=desc` pide las tareas pendientes de Marta que coinciden con «camas», de la más reciente a la más antigua.
+- Si cambio la búsqueda antes de que llegue la respuesta, solo se muestra el resultado de la última petición.

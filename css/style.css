@@ -104,6 +104,19 @@ main section {
     text-decoration: none;
 }
 
+.tareas__filtros {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.tareas__filtros .formulario__campo {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
 .tareas__lista {
     display: grid;
     grid-template-columns: repeat(3, 1fr);

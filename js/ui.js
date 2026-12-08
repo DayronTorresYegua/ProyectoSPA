@@ -301,17 +301,59 @@ function formatearFechaHora(valor) {
         : '';
 }
 
+function crearCampoFiltro(control, id, texto) {
+    const campo = el('div', 'formulario__campo');
+    const etiqueta = el('label', null, texto);
+    etiqueta.htmlFor = id;
+    control.id = id;
+    campo.append(etiqueta, control);
+    return campo;
+}
+
+function crearOpcion(valor, texto) {
+    const opcion = el('option', null, texto);
+    opcion.value = valor;
+    return opcion;
+}
+
+export function crearFiltrosTareas() {
+    const buscador = el('input');
+    buscador.type = 'search';
+
+    const empleado = el('select');
+    empleado.append(crearOpcion('', 'Todos los empleados'));
+
+    const orden = el('select');
+    orden.append(
+        crearOpcion('asc', 'De más antigua a más reciente'),
+        crearOpcion('desc', 'De más reciente a más antigua')
+    );
+
+    const filtros = el('div', 'tareas__filtros');
+    filtros.append(
+        crearCampoFiltro(buscador, 'buscarTareas', 'Buscar tareas'),
+        crearCampoFiltro(empleado, 'filtroEmpleado', 'Empleado'),
+        crearCampoFiltro(orden, 'ordenTareas', 'Orden por fecha')
+    );
+    return filtros;
+}
+
+export function rellenarFiltroEmpleados(filtro, empleados) {
+    empleados.forEach((empleado) => {
+        filtro.append(crearOpcion(empleado.id, empleado.nombre));
+    });
+}
+
 export function renderizarTareas(tareas, empleados) {
     const lista = document.getElementById('listaTareas');
     lista.replaceChildren();
 
-    const pendientes = tareas.filter((tarea) => tarea.completada === false);
-    if (pendientes.length === 0) {
-        lista.append(el('p', '', 'No hay tareas pendientes.'));
+    if (tareas.length === 0) {
+        lista.append(el('p', '', 'No hay tareas para mostrar.'));
         return;
     }
 
-    pendientes.forEach((tarea) => {
+    tareas.forEach((tarea) => {
         const empleado = empleados.find((empleado) => empleado.id === tarea.empleadoId);
         lista.append(crearTarea(tarea, empleado));
     });
