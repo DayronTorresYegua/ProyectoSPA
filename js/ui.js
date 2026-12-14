@@ -111,7 +111,10 @@ export function crearVistaInicio(usuario) {
     cajaHotel.append(nombreHotel);
 
     if (esJefe) {
-        cajaHotel.append(el('p', null, 'Panel de jefe: la gestión del hotel llegará en una fase posterior.'));
+        cajaHotel.append(el('p', null, 'Panel de jefe: consulta y completa las tareas del hotel.'));
+        const tareas = el('a', 'caja-hotel__boton', 'Ver tareas del hotel');
+        tareas.href = '#/tareas';
+        cajaHotel.append(tareas);
     } else {
         const acceder = el('a', 'caja-hotel__boton', 'Acceder');
         acceder.href = '#/tareas';
@@ -172,12 +175,14 @@ export function crearVistaContacto(acciones) {
     return seccion;
 }
 
-export function crearVistaTareas() {
+export function crearVistaTareas({ titulo = 'Mis tareas', conFiltroEmpleado = false } = {}) {
     const seccion = el('section', 'tareas');
 
     const resumen = el('p');
     resumen.id = 'resumenTareas';
     resumen.setAttribute('role', 'status');
+
+    const estado = crearEstado('estadoTareas');
 
     const lista = el('div', 'tareas__lista');
     lista.id = 'listaTareas';
@@ -190,13 +195,43 @@ export function crearVistaTareas() {
     detalles.append(el('summary', null, 'Ayuda sobre las tareas'), ayuda);
 
     seccion.append(
-        el('h1', null, 'Mis tareas'),
-        crearFiltrosTareas(),
+        el('h1', null, titulo),
+        crearFiltrosTareas(conFiltroEmpleado),
         resumen,
+        estado,
         lista,
         detalles
     );
     return seccion;
+}
+
+export function crearVistaDetalleTarea() {
+    const seccion = el('section');
+    seccion.id = 'pagina-detalle-tarea';
+
+    const estado = crearEstado('estadoDetalleTarea');
+    const contenido = el('div', 'detalle-tarea');
+    contenido.id = 'detalleTarea';
+
+    seccion.append(enlace('Volver a las tareas', '#/tareas'), estado, contenido);
+    return seccion;
+}
+
+export function renderizarDetalleTarea(contenido, tarea, empleado) {
+    contenido.replaceChildren(
+        el('h1', 'detalle-tarea__titulo', tarea.titulo),
+        el('p', 'detalle-tarea__descripcion', tarea.descripcion),
+        el('p', 'detalle-tarea__dato', 'Estado: ' + (tarea.completada ? 'Completada' : 'Pendiente')),
+        el('p', 'detalle-tarea__dato', 'Asignada a: ' + (empleado ? empleado.nombre : 'Sin asignar')),
+        el('p', 'detalle-tarea__dato', 'Fecha: ' + formatearFecha(tarea.fecha))
+    );
+}
+
+export function renderizarDetalleNoDisponible(contenido, mensaje) {
+    contenido.replaceChildren(
+        el('h1', null, 'Tarea no disponible'),
+        el('p', null, mensaje)
+    );
 }
 
 function crearCampoAcceso(nombre, etiqueta, tipo, autocomplete) {
@@ -514,12 +549,9 @@ function crearOpcion(valor, texto) {
     return opcion;
 }
 
-export function crearFiltrosTareas() {
+export function crearFiltrosTareas(conFiltroEmpleado = false) {
     const buscador = el('input');
     buscador.type = 'search';
-
-    const empleado = el('select');
-    empleado.append(crearOpcion('', 'Todos los empleados'));
 
     const orden = el('select');
     orden.append(
@@ -528,12 +560,21 @@ export function crearFiltrosTareas() {
     );
 
     const filtros = el('div', 'tareas__filtros');
-    filtros.append(
-        crearCampo(buscador, 'buscarTareas', 'Buscar tareas'),
-        crearCampo(empleado, 'filtroEmpleado', 'Empleado'),
-        crearCampo(orden, 'ordenTareas', 'Orden por fecha')
-    );
+    filtros.append(crearCampo(buscador, 'buscarTareas', 'Buscar tareas'));
+
+    if (conFiltroEmpleado) {
+        const empleado = el('select');
+        empleado.append(crearOpcion('', 'Todos los empleados'));
+        filtros.append(crearCampo(empleado, 'filtroEmpleado', 'Empleado'));
+    }
+
+    filtros.append(crearCampo(orden, 'ordenTareas', 'Orden por fecha'));
     return filtros;
+}
+
+export function actualizarResumenTareas(resumen, pendientes, total) {
+    const textoPendientes = pendientes === 1 ? '1 tarea pendiente' : `${pendientes} tareas pendientes`;
+    resumen.textContent = `${textoPendientes} de ${total}.`;
 }
 
 export function rellenarFiltroEmpleados(filtro, empleados) {
@@ -542,7 +583,8 @@ export function rellenarFiltroEmpleados(filtro, empleados) {
     });
 }
 
-export function renderizarTareas(lista, tareas, empleados) {
+export function renderizarTareas(lista, tareas, empleados, opciones = {}) {
+    const { conBotonCompletar = false, mostrarEmpleado = false } = opciones;
     lista.replaceChildren();
 
     if (tareas.length === 0) {
@@ -552,51 +594,32 @@ export function renderizarTareas(lista, tareas, empleados) {
 
     tareas.forEach((tarea) => {
         const empleado = empleados.find((empleado) => empleado.id === tarea.empleadoId);
-        lista.append(crearTarea(tarea, empleado));
+        lista.append(crearTarea(tarea, empleado, conBotonCompletar, mostrarEmpleado));
     });
 }
 
-function crearTarea(tarea, empleado) {
-    const botonTarea = el('button', 'tarea__boton', 'Marcar como completada');
-    botonTarea.type = 'button';
+function crearTarea(tarea, empleado, conBotonCompletar, mostrarEmpleado) {
+    const titulo = el('h2', 'tarea__titulo');
+    titulo.append(enlace(tarea.titulo, `#/tareas/${tarea.id}`));
 
     const tarjeta = el('article', 'tarea');
-    tarjeta.append(
-        el('h2', 'tarea__titulo', tarea.titulo),
-        el('p', 'tarea__descripcion', tarea.descripcion),
-        botonTarea
-    );
-    tarjeta.addEventListener('click', () => mostrarFichaTarea(tarea, empleado));
-    botonTarea.addEventListener('click', (evento) => evento.stopPropagation());
+    tarjeta.dataset.id = tarea.id;
+    tarjeta.append(titulo, el('p', 'tarea__descripcion', tarea.descripcion));
 
-    return tarjeta
-}
+    if (mostrarEmpleado) {
+        tarjeta.append(
+            el('p', 'tarea__empleado', 'Asignada a: ' + (empleado ? empleado.nombre : 'Sin asignar'))
+        );
+    }
 
-function mostrarFichaTarea(tarea, empleado) {
-    const ficha = el('div', 'ficha');
-    const contenido = el('div', 'ficha__contenido');
-    const cerrar = el('button', 'ficha__boton', 'Cerrar');
-    cerrar.type = 'button';
-    cerrar.addEventListener('click', () => ficha.remove());
+    if (conBotonCompletar && !tarea.completada) {
+        const botonTarea = el('button', 'tarea__boton', 'Marcar como completada');
+        botonTarea.type = 'button';
+        botonTarea.dataset.accion = 'completarTarea';
+        botonTarea.dataset.id = tarea.id;
+        tarjeta.append(botonTarea);
+    }
 
-    contenido.append(
-        el('h2', 'ficha__titulo', tarea.titulo),
-        el('p', 'ficha__descripcion', tarea.descripcion),
-        el('p', 'ficha__dato', 'Estado: ' + (tarea.completada ? 'Completada' : 'Pendiente')),
-        el('p', 'ficha__dato', 'Asignada a: ' + (empleado ? empleado.nombre : 'Sin asignar')),
-        el('p', 'ficha__dato', 'Fecha: ' + formatearFecha(tarea.fecha)),
-        cerrar
-    );
-
-    ficha.append(contenido);
-    ficha.addEventListener('click', (evento) => {
-        if (evento.target === ficha) ficha.remove();
-    });
-    document.body.append(ficha);
-    ficha.classList.add('ficha--abierta');
-}
-
-export function cerrarFicha() {
-    document.querySelectorAll('.ficha').forEach((ficha) => ficha.remove());
+    return tarjeta;
 }
 

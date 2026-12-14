@@ -18,7 +18,7 @@
 | Alta | Listado de tareas del empleado | Terminada |
 | Alta | Carga y guardado de datos con la API | Terminada |
 | Media | Búsqueda, filtro y ordenación en Mis tareas | Terminada |
-| Media | Marcar tarea como completada | Pendiente |
+| Media | Marcar tarea como completada | Terminada |
 | Media | Registro de cuenta | Terminada |
 | Media | Inicio de sesión simulado | Terminada |
 | Media | Borrado de mensajes con sesión iniciada | Terminada |
@@ -37,8 +37,8 @@
 | Todos | Registro |
 | Empleado con hotel | Inicio + Mis tareas |
 | Empleado sin hotel | Inicio con aviso |
-| Jefe con hotel | Inicio + Acciones |
-| Jefe sin hotel | Inicio con aviso + accion |
+| Jefe con hotel | Inicio + Tareas del hotel |
+| Jefe sin hotel | Inicio con aviso |
 
 ### Pantallas
 
@@ -50,7 +50,9 @@ Todas las pantallas se muestran dentro de `index.html`. La columna «Ruta» indi
 | Inicio de sesión | `#/acceso` | Todos | Nombre de usuario, correo y estado de la sesión | Implementada |
 | Inicio con hotel | `#/inicio` | Usuario con sesión | Bienvenida, hotel asignado y botón «Acceder» | Implementada |
 | Inicio sin hotel | `#/inicio` | Usuario con sesión | Bienvenida y aviso «No hay hoteles asignados» | Pendiente |
-| Mis tareas | `#/tareas` | Todos | Tareas pendientes con búsqueda, filtro y ordenación | Implementada |
+| Mis tareas | `#/tareas` | Empleado con hotel | Tareas pendientes propias con búsqueda y ordenación | Implementada |
+| Tareas del hotel | `#/tareas` | Jefe con hotel | Tareas pendientes de los empleados del hotel, con búsqueda, filtro y ordenación | Implementada |
+| Detalle de tarea | `#/tareas/:id` | Empleado o jefe con hotel | Título, descripción, estado, empleado y fecha | Implementada |
 | Formulario de contacto | `#/contacto` | Todos | Nombre, correo, teléfono, motivo y mensaje | Implementada |
 | Mensajes enviados | `#/contacto` | Todos | Mensajes guardados con borrado disponible al iniciar sesión | Implementada |
 | Acciones | — | Jefe con hotel | Botones de gestión del hotel | Pendiente |
@@ -129,3 +131,14 @@ if (usuario) guardarSesion(usuario);
 - La sesión solo controla lo que puede hacer la persona desde esta web. Cualquiera puede mandar un `DELETE` a `json-server` directamente. En una aplicación real el servidor comprobaría la contraseña con un hash y verificaría la sesión y los permisos en cada petición.
 
 Al enviar el formulario de contacto, hago un `POST /mensajes`. La URL lleva el nombre de la colección y el cuerpo lleva los datos del formulario y la fecha en JSON. La API devuelve el mensaje guardado en JSON, con su identificador. Para la ayuda hago `GET /ayuda.txt` sin cuerpo y la respuesta es texto plano, que leo con `response.text()`.
+
+# Hito 4
+
+## Gestión de tareas
+
+- `db.json` relaciona cada empleado con su hotel (`hotelId`) y con su cuenta de usuario (`usuarioId`).
+- Un empleado consulta y completa solo sus tareas. Un jefe consulta y completa las tareas de los empleados de su hotel, y puede filtrar por empleado.
+- El listado conserva la búsqueda, el filtro por empleado y la ordenación por fecha. El resumen indica cuántas tareas pendientes hay sobre el total.
+- Al pulsar «Marcar como completada» se comprueba que la tarea pertenece al usuario, se envía `PATCH /tareas/:id` con `{ "completada": true }` y se vuelve a cargar el listado.
+- Un gestor de operaciones evita lanzar dos peticiones mientras una está en curso.
+- El título de cada tarea abre `#/tareas/:id`. Si la tarea no existe o no pertenece al usuario, se muestra un aviso en lugar del detalle.

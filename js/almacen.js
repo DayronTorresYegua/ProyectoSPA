@@ -10,7 +10,9 @@ async function pedir(ruta, method, dato) {
 
     const respuesta = await fetch(`${URL_API}/${ruta}`, opciones);
     if (!respuesta.ok) {
-        throw new Error(`Error ${respuesta.status} en ${method} /${ruta}`);
+        const error = new Error(`Error ${respuesta.status} en ${method} /${ruta}`);
+        error.status = respuesta.status;
+        throw error;
     }
 
     if (respuesta.status !== 204) return respuesta.json();

@@ -13,52 +13,72 @@
     {
       "id": 1,
       "nombre": "Ana Torres",
-      "email": "ana@hotel.com"
+      "email": "ana@hotel.com",
+      "hotelId": 1,
+      "usuarioId": 1
     },
     {
       "id": 2,
       "nombre": "Luis Gómez",
-      "email": "luis@hotel.com"
+      "email": "luis@hotel.com",
+      "hotelId": 1,
+      "usuarioId": 2
     },
     {
       "id": 3,
       "nombre": "Marta Gil",
-      "email": "marta@hotel.com"
+      "email": "marta@hotel.com",
+      "hotelId": 1,
+      "usuarioId": null
     },
     {
       "id": 4,
       "nombre": "Pablo Ruiz",
-      "email": "pablo@hotel.com"
+      "email": "pablo@hotel.com",
+      "hotelId": 1,
+      "usuarioId": null
     },
     {
       "id": 5,
       "nombre": "Elena Díaz",
-      "email": "elena@hotel.com"
+      "email": "elena@hotel.com",
+      "hotelId": 1,
+      "usuarioId": null
     },
     {
       "id": 6,
       "nombre": "Sergio Alonso",
-      "email": "sergio@hotel.com"
+      "email": "sergio@hotel.com",
+      "hotelId": 2,
+      "usuarioId": 5
     },
     {
       "id": 7,
       "nombre": "Lucía Pérez",
-      "email": "lucia@hotel.com"
+      "email": "lucia@hotel.com",
+      "hotelId": 2,
+      "usuarioId": null
     },
     {
       "id": 8,
       "nombre": "Marcos Vidal",
-      "email": "marcos@hotel.com"
+      "email": "marcos@hotel.com",
+      "hotelId": 2,
+      "usuarioId": null
     },
     {
       "id": 9,
       "nombre": "Nuria Castro",
-      "email": "nuria@hotel.com"
+      "email": "nuria@hotel.com",
+      "hotelId": 2,
+      "usuarioId": null
     },
     {
       "id": 10,
       "nombre": "Iván Moreno",
-      "email": "ivan@hotel.com"
+      "email": "ivan@hotel.com",
+      "hotelId": 2,
+      "usuarioId": null
     }
   ],
   "tareas": [
@@ -141,6 +161,14 @@
       "completada": true,
       "empleadoId": 1,
       "fecha": "2026-12-03"
+    },
+    {
+      "id": 12,
+      "titulo": "Preparar la recepción",
+      "descripcion": "Revisar las llaves y los folletos de información.",
+      "completada": false,
+      "empleadoId": 1,
+      "fecha": "2026-12-21"
     }
   ],
   "usuarios": [

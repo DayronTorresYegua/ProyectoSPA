@@ -82,11 +82,7 @@ function opcionesNavegacion(usuario) {
 }
 
 function puedeUsarTareas(usuario) {
-    return Boolean(
-        usuario &&
-        usuario.rol === 'empleado' &&
-        Number.isInteger(usuario.hotelId)
-    );
+    return Boolean(usuario && Number.isInteger(usuario.hotelId));
 }
 
 function cerrarSesion() {
@@ -107,18 +103,15 @@ function iniciarAplicacion() {
     registrarVista(enrutador, '/registro', inicializarRegistro);
     registrarVista(enrutador, '/contacto', inicializarContacto);
     registrarVista(enrutador, '/tareas', inicializarTareas, permitirTareas);
+    registrarVista(enrutador, '/tareas/:id', inicializarDetalleTarea, permitirTareas);
 
-    enrutador.registrarNoEncontrada(() => {
-        ui.cerrarFicha();
-        return ui.crearVistaNoEncontrada();
-    });
+    enrutador.registrarNoEncontrada(() => ui.crearVistaNoEncontrada());
 
     enrutador.iniciar();
 }
 
 function registrarVista(enrutador, patron, inicializarVista, acceso = null) {
     enrutador.registrar(patron, (parametros) => {
-        ui.cerrarFicha();
         const vista = inicializarVista(parametros);
         actualizarSesion(vista);
         return vista;
@@ -130,7 +123,7 @@ function permitirInicio() {
     return usuarioSesion ? null : '/acceso';
 }
 
-/** Tareas solo está disponible para empleados con hotel asignado. */
+/** Tareas está disponible para empleados y jefes con hotel asignado. */
 function permitirTareas() {
     if (!usuarioSesion) return '/acceso';
     return puedeUsarTareas(usuarioSesion) ? null : '/inicio';
@@ -391,48 +384,126 @@ function inicializarContacto() {
     }
 }
 
+/** Un empleado solo puede ver su ficha; un jefe, las de su hotel. */
+function obtenerEmpleadosPermitidos() {
+    return usuarioSesion.rol === 'jefe'
+        ? almacen.obtenerTodos('empleados', { hotelId: usuarioSesion.hotelId })
+        : almacen.obtenerTodos('empleados', { usuarioId: usuarioSesion.id });
+}
+
 function inicializarTareas() {
-    const vista = ui.crearVistaTareas();
+    const esJefe = usuarioSesion.rol === 'jefe';
+    const operaciones = crearGestorOperaciones();
+    const vista = ui.crearVistaTareas({
+        titulo: esJefe ? 'Tareas del hotel' : 'Mis tareas',
+        conFiltroEmpleado: esJefe
+    });
     const resumen = vista.querySelector('#resumenTareas');
+    const estado = vista.querySelector('#estadoTareas');
     const listaTareas = vista.querySelector('#listaTareas');
     const ayuda = vista.querySelector('#ayudaTareas');
     const buscador = vista.querySelector('#buscarTareas');
     const filtroEmpleado = vista.querySelector('#filtroEmpleado');
     const orden = vista.querySelector('#ordenTareas');
-    let empleados;
+    let empleados = [];
     let ultimaBusqueda = 0;
 
-    async function pintarTareas() {
-        const numeroBusqueda = ++ultimaBusqueda;
-        const texto = buscador.value.trim();
+    async function cargarEmpleados() {
+        resumen.textContent = 'Cargando tareas…';
+
+        try {
+            empleados = await obtenerEmpleadosPermitidos();
+            if (!vista.isConnected) return;
+
+            if (esJefe) ui.rellenarFiltroEmpleados(filtroEmpleado, empleados);
+
+            if (empleados.length === 0) {
+                resumen.textContent = '';
+                estado.textContent = esJefe
+                    ? 'Tu hotel no tiene empleados asignados.'
+                    : 'Tu cuenta no tiene una ficha de empleado asignada.';
+                return;
+            }
+
+            await pintarTareas();
+        } catch (error) {
+            if (!vista.isConnected) return;
+            resumen.textContent = `No se pudieron cargar las tareas. ${error.message}`;
+        }
+    }
+
+    function idsEmpleadosFiltrados() {
+        const seleccionado = esJefe && filtroEmpleado.value ? Number(filtroEmpleado.value) : null;
+        const permitidos = empleados.map((empleado) => empleado.id);
+
+        return seleccionado && permitidos.includes(seleccionado) ? [seleccionado] : permitidos;
+    }
+
+    function crearParametros(ids, { pendientes = true, conTexto = true } = {}) {
         const parametros = new URLSearchParams();
-        parametros.set('completada', 'false');
-        if (texto) parametros.set('q', texto);
-        if (filtroEmpleado.value) parametros.set('empleadoId', filtroEmpleado.value);
+        const texto = buscador.value.trim();
+
+        if (pendientes) parametros.set('completada', 'false');
+        if (conTexto && texto) parametros.set('q', texto);
+        ids.forEach((id) => parametros.append('empleadoId', id));
         parametros.set('_sort', 'fecha');
         parametros.set('_order', orden.value);
+        return parametros;
+    }
+
+    async function pintarTareas() {
+        if (empleados.length === 0) return;
+
+        const numeroBusqueda = ++ultimaBusqueda;
+        const ids = idsEmpleadosFiltrados();
+        // El resumen cuenta todas las tareas del empleado o del hotel, sin la búsqueda.
+        const parametrosResumen = crearParametros(ids, { pendientes: false, conTexto: false });
 
         resumen.textContent = 'Cargando tareas…';
 
         try {
-            const [tareas, datosEmpleados] = await Promise.all([
-                almacen.obtenerTodos('tareas', parametros),
-                empleados ?? almacen.obtenerTodos('empleados')
+            const [tareas, tareasResumen] = await Promise.all([
+                almacen.obtenerTodos('tareas', crearParametros(ids)),
+                almacen.obtenerTodos('tareas', parametrosResumen)
             ]);
             // Si el usuario ha cambiado los filtros o de vista, esta respuesta ya no sirve.
             if (numeroBusqueda !== ultimaBusqueda || !vista.isConnected) return;
 
-            if (!empleados) {
-                empleados = datosEmpleados;
-                ui.rellenarFiltroEmpleados(filtroEmpleado, empleados);
-            }
-            ui.renderizarTareas(listaTareas, tareas, empleados);
-            resumen.textContent = '';
+            const pendientes = tareasResumen.filter((tarea) => !tarea.completada).length;
+            ui.renderizarTareas(listaTareas, tareas, empleados, {
+                conBotonCompletar: true,
+                mostrarEmpleado: esJefe
+            });
+            ui.actualizarResumenTareas(resumen, pendientes, tareasResumen.length);
         } catch (error) {
             if (numeroBusqueda !== ultimaBusqueda || !vista.isConnected) return;
             listaTareas.replaceChildren();
             resumen.textContent = `No se pudieron cargar las tareas. ${error.message}`;
         }
+    }
+
+    async function completarTarea(id) {
+        if (operaciones.enCurso) return;
+
+        const completada = await operaciones.ejecutar(
+            estado,
+            'Completando tarea…',
+            'No se pudo completar la tarea.',
+            async () => {
+                const tarea = await almacen.obtenerPorId('tareas', id);
+                if (!empleados.some((empleado) => empleado.id === tarea.empleadoId)) {
+                    throw new Error('No tienes permiso para modificar esta tarea.');
+                }
+                if (!tarea.completada) {
+                    await almacen.actualizar('tareas', id, { completada: true });
+                }
+            }
+        );
+
+        if (!completada || !vista.isConnected) return;
+
+        await pintarTareas();
+        if (vista.isConnected) estado.textContent = 'Tarea completada.';
     }
 
     async function cargarAyuda() {
@@ -449,13 +520,63 @@ function inicializarTareas() {
         }
     }
 
+    listaTareas.addEventListener('click', (evento) => {
+        const boton = evento.target.closest('[data-accion="completarTarea"]');
+        if (boton) completarTarea(Number(boton.dataset.id));
+    });
     buscador.addEventListener('input', pintarTareas);
-    filtroEmpleado.addEventListener('change', pintarTareas);
+    if (filtroEmpleado) filtroEmpleado.addEventListener('change', pintarTareas);
     orden.addEventListener('change', pintarTareas);
-    pintarTareas();
+    cargarEmpleados();
     cargarAyuda();
 
     return vista;
+}
+
+function inicializarDetalleTarea(parametros) {
+    const vista = ui.crearVistaDetalleTarea();
+    const estado = vista.querySelector('#estadoDetalleTarea');
+    const contenido = vista.querySelector('#detalleTarea');
+    const id = Number(parametros.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+        ui.renderizarDetalleNoDisponible(contenido, 'La dirección no corresponde a una tarea válida.');
+        return vista;
+    }
+
+    cargarDetalle();
+    return vista;
+
+    async function cargarDetalle() {
+        estado.textContent = 'Cargando tarea…';
+
+        try {
+            const [tarea, empleadosPermitidos] = await Promise.all([
+                almacen.obtenerPorId('tareas', id),
+                obtenerEmpleadosPermitidos()
+            ]);
+            if (!vista.isConnected) return;
+
+            const empleado = empleadosPermitidos.find((item) => item.id === tarea.empleadoId);
+            if (!empleado) {
+                estado.textContent = '';
+                ui.renderizarDetalleNoDisponible(contenido, 'No tienes permiso para consultar esta tarea.');
+                return;
+            }
+
+            estado.textContent = '';
+            ui.renderizarDetalleTarea(contenido, tarea, empleado);
+        } catch (error) {
+            if (!vista.isConnected) return;
+            estado.textContent = '';
+            ui.renderizarDetalleNoDisponible(
+                contenido,
+                error.status === 404
+                    ? 'La tarea no existe o ha sido borrada.'
+                    : `No se pudo cargar la tarea. ${error.message}`
+            );
+        }
+    }
 }
 
 function conectarValidacion(formulario, reglas, blurAlSalir = null) {
