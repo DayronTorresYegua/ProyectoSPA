@@ -112,9 +112,13 @@ export function crearVistaInicio(usuario) {
 
     if (esJefe) {
         cajaHotel.append(el('p', null, 'Panel de jefe: consulta y completa las tareas del hotel.'));
+        const acciones = el('div', 'caja-hotel__acciones');
         const tareas = el('a', 'caja-hotel__boton', 'Ver tareas del hotel');
         tareas.href = '#/tareas';
-        cajaHotel.append(tareas);
+        const gestion = el('a', 'caja-hotel__boton', 'Acciones del hotel');
+        gestion.href = '#/acciones';
+        acciones.append(tareas, gestion);
+        cajaHotel.append(acciones);
     } else {
         const acceder = el('a', 'caja-hotel__boton', 'Acceder');
         acceder.href = '#/tareas';
@@ -134,9 +138,12 @@ function crearAvisoSinHotel(esJefe) {
     }
 
     const cajaHotel = el('article', 'caja-hotel');
+    const crear = el('a', 'caja-hotel__boton', 'Crear hotel');
+    crear.href = '#/hotel/nuevo';
     cajaHotel.append(
         aviso,
-        el('p', null, 'La creación del hotel estará disponible en una fase posterior.')
+        el('p', null, 'Crea tu hotel para empezar a gestionar empleados y tareas.'),
+        crear
     );
     return cajaHotel;
 }
@@ -234,6 +241,229 @@ export function renderizarDetalleNoDisponible(contenido, mensaje) {
     );
 }
 
+export function crearVistaAcciones() {
+    const seccion = el('section');
+    seccion.id = 'pagina-acciones';
+
+    const nombreHotel = el('p', 'acciones__hotel', 'Cargando hotel…');
+    nombreHotel.id = 'nombreHotelAcciones';
+
+    const enlaces = el('div', 'acciones__enlaces');
+    enlaces.append(
+        enlace('Crear tarea', '#/tareas/nueva'),
+        enlace('Gestionar empleados', '#/empleados'),
+        enlace('Ver tareas del hotel', '#/tareas')
+    );
+
+    const estado = crearEstado('estadoAcciones');
+    const lista = el('div', 'tareas__lista');
+    lista.id = 'listaTareasAcciones';
+
+    seccion.append(
+        el('h1', null, 'Acciones del jefe'),
+        nombreHotel,
+        enlaces,
+        el('h2', null, 'Tareas del hotel'),
+        estado,
+        lista,
+        enlace('Volver al inicio', '#/inicio')
+    );
+    return seccion;
+}
+
+export function crearVistaCrearHotel() {
+    const seccion = el('section');
+    seccion.id = 'pagina-crear-hotel';
+
+    const formulario = el('form', 'formulario');
+    formulario.id = 'form-hotel';
+    formulario.noValidate = true;
+
+    const nombre = el('input');
+    nombre.type = 'text';
+    nombre.name = 'nombre';
+    nombre.required = true;
+
+    const enviar = el('button', 'formulario__boton', 'Crear hotel');
+    enviar.type = 'submit';
+    const acciones = el('div', 'formulario__acciones');
+    acciones.append(enviar);
+
+    formulario.append(
+        el('h1', null, 'Crear hotel'),
+        crearCampoConError(nombre, 'nombreHotel', 'Nombre del hotel'),
+        el('p', 'formulario__aviso', 'Al crear el hotel quedarás vinculado a él como jefe.'),
+        acciones,
+        crearEstado('estadoHotel'),
+        enlace('Volver al inicio', '#/inicio')
+    );
+
+    seccion.append(formulario);
+    return seccion;
+}
+
+export function leerDatosHotel(formulario) {
+    return { nombre: formulario.elements.nombre.value.trim() };
+}
+
+export function crearVistaEmpleados() {
+    const seccion = el('section');
+    seccion.id = 'pagina-empleados';
+
+    const nombreHotel = el('p', 'acciones__hotel', 'Cargando hotel…');
+    nombreHotel.id = 'nombreHotelEmpleados';
+
+    const estadoHotel = crearEstado('estadoEmpleadosHotel');
+    const listaHotel = el('div', 'empleados__lista');
+    listaHotel.id = 'listaEmpleadosHotel';
+
+    const estadoDisponibles = crearEstado('estadoEmpleadosDisponibles');
+    const listaDisponibles = el('div', 'empleados__lista');
+    listaDisponibles.id = 'listaEmpleadosDisponibles';
+
+    seccion.append(
+        el('h1', null, 'Empleados del hotel'),
+        nombreHotel,
+        el('h2', null, 'En el hotel'),
+        estadoHotel,
+        listaHotel,
+        el('h2', null, 'Sin hotel'),
+        estadoDisponibles,
+        listaDisponibles,
+        enlace('Volver a acciones', '#/acciones')
+    );
+    return seccion;
+}
+
+export function renderizarEmpleadosHotel(lista, empleados) {
+    lista.replaceChildren();
+
+    if (empleados.length === 0) {
+        lista.append(el('p', 'empleados__vacio', 'Todavía no hay empleados asignados a este hotel.'));
+        return;
+    }
+
+    empleados.forEach((empleado) => lista.append(crearTarjetaEmpleado(empleado, false)));
+}
+
+export function renderizarEmpleadosDisponibles(lista, empleados) {
+    lista.replaceChildren();
+
+    if (empleados.length === 0) {
+        lista.append(el('p', 'empleados__vacio', 'No hay empleados sin hotel para asignar.'));
+        return;
+    }
+
+    empleados.forEach((empleado) => lista.append(crearTarjetaEmpleado(empleado, true)));
+}
+
+function crearTarjetaEmpleado(empleado, conBoton) {
+    const tarjeta = el('article', 'empleado');
+    tarjeta.append(
+        el('h3', 'empleado__nombre', empleado.nombre),
+        el('p', 'empleado__dato', empleado.email),
+        el('p', 'empleado__cuenta', Number.isInteger(empleado.usuarioId)
+            ? 'Cuenta de usuario vinculada'
+            : 'Sin cuenta de usuario')
+    );
+
+    if (conBoton) {
+        tarjeta.append(boton('Asignar al hotel', 'empleado__boton', 'asignarEmpleado', empleado.id, empleado.nombre));
+    }
+
+    return tarjeta;
+}
+
+export function crearVistaFormularioTarea() {
+    const seccion = el('section');
+    seccion.id = 'pagina-formulario-tarea';
+
+    const estado = crearEstado('estadoFormularioTarea');
+    const contenido = el('div');
+    contenido.id = 'formularioTarea';
+
+    seccion.append(estado, contenido);
+    return seccion;
+}
+
+export function renderizarFormularioTarea(contenido, { titulo, tarea, empleados, edicion }) {
+    const formulario = el('form', 'formulario');
+    formulario.id = 'form-tarea';
+    formulario.noValidate = true;
+
+    const campoTitulo = el('input');
+    campoTitulo.type = 'text';
+    campoTitulo.name = 'titulo';
+    campoTitulo.required = true;
+
+    const campoDescripcion = el('textarea');
+    campoDescripcion.name = 'descripcion';
+    campoDescripcion.rows = 4;
+    campoDescripcion.required = true;
+
+    const campoEmpleado = el('select');
+    campoEmpleado.name = 'empleadoId';
+    campoEmpleado.required = true;
+    campoEmpleado.append(crearOpcion('', 'Selecciona un empleado'));
+    empleados.forEach((empleado) => campoEmpleado.append(crearOpcion(empleado.id, empleado.nombre)));
+
+    const campoFecha = el('input');
+    campoFecha.type = 'date';
+    campoFecha.name = 'fecha';
+    campoFecha.required = true;
+
+    const enviar = el('button', 'formulario__boton', edicion ? 'Guardar cambios' : 'Crear tarea');
+    enviar.type = 'submit';
+
+    const acciones = el('div', 'formulario__acciones');
+    acciones.append(enviar);
+
+    const aviso = empleados.length === 0
+        ? el('p', 'formulario__aviso', 'No hay empleados asignados al hotel. Asigna uno antes de crear tareas.')
+        : null;
+    if (aviso) enviar.disabled = true;
+
+    formulario.append(
+        el('h1', null, titulo),
+        crearCampoConError(campoTitulo, 'tituloTarea', 'Título'),
+        crearCampoConError(campoDescripcion, 'descripcionTarea', 'Descripción'),
+        crearCampoConError(campoEmpleado, 'empleadoTarea', 'Empleado'),
+        crearCampoConError(campoFecha, 'fechaTarea', 'Fecha'),
+        ...(aviso ? [aviso] : []),
+        acciones,
+        crearEstado('estadoTarea'),
+        enlace('Volver a acciones', '#/acciones')
+    );
+
+    if (tarea) {
+        campoTitulo.value = tarea.titulo;
+        campoDescripcion.value = tarea.descripcion;
+        campoEmpleado.value = String(tarea.empleadoId);
+        campoFecha.value = tarea.fecha;
+    }
+
+    contenido.replaceChildren(formulario);
+}
+
+export function renderizarFormularioTareaNoDisponible(contenido, mensaje) {
+    contenido.replaceChildren(
+        el('h1', null, 'Tarea no disponible'),
+        el('p', null, mensaje),
+        enlace('Volver a acciones', '#/acciones')
+    );
+}
+
+export function leerDatosTarea(formulario) {
+    const campos = formulario.elements;
+
+    return {
+        titulo: campos.titulo.value.trim(),
+        descripcion: campos.descripcion.value.trim(),
+        empleadoId: campos.empleadoId.value ? Number(campos.empleadoId.value) : null,
+        fecha: campos.fecha.value
+    };
+}
+
 function crearCampoAcceso(nombre, etiqueta, tipo, autocomplete) {
     const id = `acceso-${nombre}`;
     const control = el('input');
@@ -241,17 +471,8 @@ function crearCampoAcceso(nombre, etiqueta, tipo, autocomplete) {
     control.type = tipo;
     control.autocomplete = autocomplete;
     control.required = true;
-    control.setAttribute('aria-invalid', 'false');
-    control.setAttribute('aria-describedby', `error-${id}`);
 
-    const error = el('small', 'formulario__error-campo');
-    error.id = `error-${id}`;
-    error.dataset.errorPara = id;
-    error.setAttribute('role', 'alert');
-
-    const campo = crearCampo(control, id, etiqueta);
-    campo.append(error);
-    return campo;
+    return crearCampoConError(control, id, etiqueta);
 }
 
 export function crearFormularioAcceso() {
@@ -543,6 +764,18 @@ function crearCampo(control, id, texto) {
     return campo;
 }
 
+function crearCampoConError(control, id, etiqueta) {
+    const campo = crearCampo(control, id, etiqueta);
+    const error = el('small', 'formulario__error-campo');
+    error.id = `error-${id}`;
+    error.dataset.errorPara = id;
+    error.setAttribute('role', 'alert');
+    control.setAttribute('aria-describedby', `error-${id}`);
+    control.setAttribute('aria-invalid', 'false');
+    campo.append(error);
+    return campo;
+}
+
 function crearOpcion(valor, texto) {
     const opcion = el('option', null, texto);
     opcion.value = valor;
@@ -584,7 +817,12 @@ export function rellenarFiltroEmpleados(filtro, empleados) {
 }
 
 export function renderizarTareas(lista, tareas, empleados, opciones = {}) {
-    const { conBotonCompletar = false, mostrarEmpleado = false } = opciones;
+    const {
+        conBotonCompletar = false,
+        mostrarEmpleado = false,
+        mostrarEstado = false,
+        conEnlaceEditar = false
+    } = opciones;
     lista.replaceChildren();
 
     if (tareas.length === 0) {
@@ -594,11 +832,16 @@ export function renderizarTareas(lista, tareas, empleados, opciones = {}) {
 
     tareas.forEach((tarea) => {
         const empleado = empleados.find((empleado) => empleado.id === tarea.empleadoId);
-        lista.append(crearTarea(tarea, empleado, conBotonCompletar, mostrarEmpleado));
+        lista.append(crearTarea(tarea, empleado, {
+            conBotonCompletar,
+            mostrarEmpleado,
+            mostrarEstado,
+            conEnlaceEditar
+        }));
     });
 }
 
-function crearTarea(tarea, empleado, conBotonCompletar, mostrarEmpleado) {
+function crearTarea(tarea, empleado, opciones) {
     const titulo = el('h2', 'tarea__titulo');
     titulo.append(enlace(tarea.titulo, `#/tareas/${tarea.id}`));
 
@@ -606,18 +849,30 @@ function crearTarea(tarea, empleado, conBotonCompletar, mostrarEmpleado) {
     tarjeta.dataset.id = tarea.id;
     tarjeta.append(titulo, el('p', 'tarea__descripcion', tarea.descripcion));
 
-    if (mostrarEmpleado) {
+    if (opciones.mostrarEmpleado) {
         tarjeta.append(
             el('p', 'tarea__empleado', 'Asignada a: ' + (empleado ? empleado.nombre : 'Sin asignar'))
         );
     }
 
-    if (conBotonCompletar && !tarea.completada) {
+    if (opciones.mostrarEstado) {
+        tarjeta.append(
+            el('p', 'tarea__estado', tarea.completada ? 'Completada' : 'Pendiente')
+        );
+    }
+
+    if (opciones.conBotonCompletar && !tarea.completada) {
         const botonTarea = el('button', 'tarea__boton', 'Marcar como completada');
         botonTarea.type = 'button';
         botonTarea.dataset.accion = 'completarTarea';
         botonTarea.dataset.id = tarea.id;
         tarjeta.append(botonTarea);
+    }
+
+    if (opciones.conEnlaceEditar) {
+        const editar = enlace('Editar', `#/tareas/${tarea.id}/editar`);
+        editar.classList.add('tarea__editar');
+        tarjeta.append(editar);
     }
 
     return tarjeta;

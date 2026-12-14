@@ -73,9 +73,17 @@ function actualizarSesion(raiz = document) {
 function opcionesNavegacion(usuario) {
     const enlaces = [];
 
-    if (puedeUsarTareas(usuario)) {
+    if (usuario?.rol === 'jefe') {
+        if (puedeUsarTareas(usuario)) {
+            enlaces.push({ texto: 'Tareas', href: '#/tareas' });
+            enlaces.push({ texto: 'Acciones', href: '#/acciones' });
+        } else {
+            enlaces.push({ texto: 'Crear hotel', href: '#/hotel/nuevo' });
+        }
+    } else if (puedeUsarTareas(usuario)) {
         enlaces.push({ texto: 'Tareas', href: '#/tareas' });
     }
+
     enlaces.push({ texto: 'Contacto', href: '#/contacto' });
 
     return enlaces;
@@ -102,7 +110,12 @@ function iniciarAplicacion() {
     registrarVista(enrutador, '/acceso', inicializarAcceso);
     registrarVista(enrutador, '/registro', inicializarRegistro);
     registrarVista(enrutador, '/contacto', inicializarContacto);
+    registrarVista(enrutador, '/acciones', inicializarAcciones, permitirJefeConHotel);
+    registrarVista(enrutador, '/hotel/nuevo', inicializarCrearHotel, permitirJefeSinHotel);
+    registrarVista(enrutador, '/empleados', inicializarEmpleados, permitirJefeConHotel);
     registrarVista(enrutador, '/tareas', inicializarTareas, permitirTareas);
+    registrarVista(enrutador, '/tareas/nueva', inicializarFormularioTarea, permitirJefeConHotel);
+    registrarVista(enrutador, '/tareas/:id/editar', inicializarFormularioTarea, permitirJefeConHotel);
     registrarVista(enrutador, '/tareas/:id', inicializarDetalleTarea, permitirTareas);
 
     enrutador.registrarNoEncontrada(() => ui.crearVistaNoEncontrada());
@@ -127,6 +140,20 @@ function permitirInicio() {
 function permitirTareas() {
     if (!usuarioSesion) return '/acceso';
     return puedeUsarTareas(usuarioSesion) ? null : '/inicio';
+}
+
+/** Las acciones de gestión solo están disponibles para un jefe con hotel. */
+function permitirJefeConHotel() {
+    if (!usuarioSesion) return '/acceso';
+    if (usuarioSesion.rol !== 'jefe') return '/inicio';
+    return Number.isInteger(usuarioSesion.hotelId) ? null : '/hotel/nuevo';
+}
+
+/** Crear hotel solo está disponible para un jefe que todavía no tiene hotel. */
+function permitirJefeSinHotel() {
+    if (!usuarioSesion) return '/acceso';
+    if (usuarioSesion.rol !== 'jefe') return '/inicio';
+    return Number.isInteger(usuarioSesion.hotelId) ? '/acciones' : null;
 }
 
 function inicializarInicio() {
@@ -389,6 +416,323 @@ function obtenerEmpleadosPermitidos() {
     return usuarioSesion.rol === 'jefe'
         ? almacen.obtenerTodos('empleados', { hotelId: usuarioSesion.hotelId })
         : almacen.obtenerTodos('empleados', { usuarioId: usuarioSesion.id });
+}
+
+function obtenerEmpleadosHotel() {
+    return almacen.obtenerTodos('empleados', { hotelId: usuarioSesion.hotelId });
+}
+
+/** Si cambia el hotel del usuario conectado, actualiza también su sesión. */
+function sincronizarSesion(usuarioId, hotelId) {
+    if (usuarioSesion?.id !== usuarioId) return;
+
+    guardarSesion({ ...usuarioSesion, hotelId });
+    actualizarSesion();
+}
+
+function inicializarAcciones() {
+    const vista = ui.crearVistaAcciones();
+    const nombreHotel = vista.querySelector('#nombreHotelAcciones');
+    const estado = vista.querySelector('#estadoAcciones');
+    const lista = vista.querySelector('#listaTareasAcciones');
+
+    cargar();
+    return vista;
+
+    async function cargar() {
+        estado.textContent = 'Cargando tareas…';
+
+        try {
+            const [hotel, empleados] = await Promise.all([
+                almacen.obtenerPorId('hoteles', usuarioSesion.hotelId),
+                obtenerEmpleadosHotel()
+            ]);
+            if (!vista.isConnected) return;
+            nombreHotel.textContent = hotel.nombre;
+
+            if (empleados.length === 0) {
+                lista.replaceChildren();
+                estado.textContent = 'Tu hotel todavía no tiene empleados asignados.';
+                return;
+            }
+
+            const parametros = new URLSearchParams();
+            empleados.forEach((empleado) => parametros.append('empleadoId', empleado.id));
+            parametros.set('_sort', 'fecha');
+            parametros.set('_order', 'desc');
+
+            const tareas = await almacen.obtenerTodos('tareas', parametros);
+            if (!vista.isConnected) return;
+
+            if (tareas.length === 0) {
+                lista.replaceChildren();
+                estado.textContent = 'Todavía no hay tareas en el hotel.';
+                return;
+            }
+
+            estado.textContent = '';
+            ui.renderizarTareas(lista, tareas, empleados, {
+                mostrarEmpleado: true,
+                mostrarEstado: true,
+                conEnlaceEditar: true
+            });
+        } catch (error) {
+            if (!vista.isConnected) return;
+            nombreHotel.textContent = 'Hotel no disponible.';
+            lista.replaceChildren();
+            estado.textContent = `No se pudieron cargar las acciones. ${error.message}`;
+        }
+    }
+}
+
+function inicializarCrearHotel() {
+    const operaciones = crearGestorOperaciones();
+    const vista = ui.crearVistaCrearHotel();
+    const formulario = vista.querySelector('#form-hotel');
+    const estado = vista.querySelector('#estadoHotel');
+    const validacion = conectarValidacion(formulario, {
+        nombre: validar.validarNombreHotel
+    });
+
+    formulario.addEventListener('submit', async (evento) => {
+        evento.preventDefault();
+        if (operaciones.enCurso || !validacion.validarTodo()) return;
+        if (usuarioSesion.rol !== 'jefe' || Number.isInteger(usuarioSesion.hotelId)) return;
+
+        const { nombre } = ui.leerDatosHotel(formulario);
+        let hotelCreado = null;
+
+        const guardado = await operaciones.ejecutar(
+            estado,
+            'Creando hotel…',
+            'No se pudo crear el hotel.',
+            async () => {
+                hotelCreado = await almacen.crear('hoteles', { nombre });
+
+                try {
+                    await almacen.actualizar('usuarios', usuarioSesion.id, { hotelId: hotelCreado.id });
+                } catch (error) {
+                    // Si no se puede vincular el jefe, se deshace el hotel creado.
+                    await almacen.borrar('hoteles', hotelCreado.id).catch(() => {});
+                    throw error;
+                }
+            }
+        );
+
+        if (!guardado || !vista.isConnected) return;
+
+        guardarSesion({ ...usuarioSesion, hotelId: hotelCreado.id });
+        actualizarSesion();
+        enrutador.navegar('/acciones');
+    });
+
+    return vista;
+}
+
+function inicializarEmpleados() {
+    const operaciones = crearGestorOperaciones();
+    const vista = ui.crearVistaEmpleados();
+    const nombreHotel = vista.querySelector('#nombreHotelEmpleados');
+    const estadoHotel = vista.querySelector('#estadoEmpleadosHotel');
+    const listaHotel = vista.querySelector('#listaEmpleadosHotel');
+    const estadoDisponibles = vista.querySelector('#estadoEmpleadosDisponibles');
+    const listaDisponibles = vista.querySelector('#listaEmpleadosDisponibles');
+    let empleados = [];
+    let ultimaCarga = 0;
+
+    listaDisponibles.addEventListener('click', (evento) => {
+        const boton = evento.target.closest('[data-accion="asignarEmpleado"]');
+        if (boton) asignarEmpleado(Number(boton.dataset.id));
+    });
+
+    cargar();
+    return vista;
+
+    async function cargar() {
+        const numeroCarga = ++ultimaCarga;
+        estadoHotel.textContent = 'Cargando empleados…';
+        estadoDisponibles.textContent = '';
+
+        try {
+            const [hotel, todos] = await Promise.all([
+                almacen.obtenerPorId('hoteles', usuarioSesion.hotelId),
+                almacen.obtenerTodos('empleados')
+            ]);
+            if (numeroCarga !== ultimaCarga || !vista.isConnected) return;
+
+            nombreHotel.textContent = hotel.nombre;
+            empleados = todos;
+            estadoHotel.textContent = '';
+            estadoDisponibles.textContent = '';
+
+            ui.renderizarEmpleadosHotel(
+                listaHotel,
+                empleados.filter((empleado) => empleado.hotelId === usuarioSesion.hotelId)
+            );
+            ui.renderizarEmpleadosDisponibles(
+                listaDisponibles,
+                empleados.filter((empleado) => empleado.hotelId === null || empleado.hotelId === undefined)
+            );
+        } catch (error) {
+            if (numeroCarga !== ultimaCarga || !vista.isConnected) return;
+            nombreHotel.textContent = 'Hotel no disponible.';
+            listaHotel.replaceChildren();
+            listaDisponibles.replaceChildren();
+            estadoHotel.textContent = `No se pudieron cargar los empleados. ${error.message}`;
+        }
+    }
+
+    async function asignarEmpleado(id) {
+        if (operaciones.enCurso) return;
+
+        const asignado = await operaciones.ejecutar(
+            estadoDisponibles,
+            'Asignando empleado…',
+            'No se pudo asignar el empleado.',
+            async () => {
+                const empleado = await almacen.obtenerPorId('empleados', id);
+
+                if (empleado.hotelId !== null && empleado.hotelId !== undefined) {
+                    throw new Error('Ese empleado ya pertenece a otro hotel.');
+                }
+
+                if (Number.isInteger(empleado.usuarioId)) {
+                    const usuario = await almacen.obtenerPorId('usuarios', empleado.usuarioId);
+                    if (usuario.rol !== 'empleado') {
+                        throw new Error('La cuenta vinculada no es de empleado.');
+                    }
+                }
+
+                await almacen.actualizar('empleados', id, { hotelId: usuarioSesion.hotelId });
+
+                try {
+                    if (Number.isInteger(empleado.usuarioId)) {
+                        await almacen.actualizar('usuarios', empleado.usuarioId, {
+                            hotelId: usuarioSesion.hotelId
+                        });
+                    }
+                } catch (error) {
+                    // Si falla la cuenta, se revierte la asignación del empleado.
+                    await almacen.actualizar('empleados', id, { hotelId: null }).catch(() => {});
+                    throw error;
+                }
+
+                sincronizarSesion(empleado.usuarioId, usuarioSesion.hotelId);
+            }
+        );
+
+        if (!asignado || !vista.isConnected) return;
+
+        await cargar();
+        if (vista.isConnected) estadoDisponibles.textContent = 'Empleado asignado al hotel.';
+    }
+}
+
+function inicializarFormularioTarea(parametros) {
+    const esEdicion = Boolean(parametros.id);
+    const id = Number(parametros.id);
+    const operaciones = crearGestorOperaciones();
+    const vista = ui.crearVistaFormularioTarea();
+    const estado = vista.querySelector('#estadoFormularioTarea');
+    const contenido = vista.querySelector('#formularioTarea');
+    let empleados = [];
+
+    if (esEdicion && (!Number.isInteger(id) || id <= 0)) {
+        ui.renderizarFormularioTareaNoDisponible(contenido, 'La dirección no corresponde a una tarea válida.');
+        return vista;
+    }
+
+    cargar();
+    return vista;
+
+    async function cargar() {
+        estado.textContent = esEdicion ? 'Cargando tarea…' : 'Cargando empleados…';
+
+        try {
+            const [empleadosHotel, tarea] = await Promise.all([
+                obtenerEmpleadosHotel(),
+                esEdicion ? almacen.obtenerPorId('tareas', id) : Promise.resolve(null)
+            ]);
+            if (!vista.isConnected) return;
+
+            empleados = empleadosHotel;
+
+            if (esEdicion && !empleados.some((empleado) => empleado.id === tarea.empleadoId)) {
+                estado.textContent = '';
+                ui.renderizarFormularioTareaNoDisponible(
+                    contenido,
+                    'No tienes permiso para editar esta tarea.'
+                );
+                return;
+            }
+
+            estado.textContent = '';
+            ui.renderizarFormularioTarea(contenido, {
+                titulo: esEdicion ? 'Editar tarea' : 'Nueva tarea',
+                tarea,
+                empleados,
+                edicion: esEdicion
+            });
+            prepararFormulario();
+        } catch (error) {
+            if (!vista.isConnected) return;
+            estado.textContent = '';
+            ui.renderizarFormularioTareaNoDisponible(
+                contenido,
+                error.status === 404
+                    ? 'La tarea no existe o ha sido borrada.'
+                    : `No se pudo cargar el formulario. ${error.message}`
+            );
+        }
+    }
+
+    function prepararFormulario() {
+        const formulario = contenido.querySelector('#form-tarea');
+        const estadoFormulario = contenido.querySelector('#estadoTarea');
+        const validacion = conectarValidacion(formulario, {
+            titulo: validar.validarTituloTarea,
+            descripcion: validar.validarDescripcionTarea,
+            empleadoId: validar.validarEmpleado,
+            fecha: validar.validarFechaTarea
+        });
+
+        formulario.addEventListener('submit', async (evento) => {
+            evento.preventDefault();
+            if (operaciones.enCurso || !validacion.validarTodo()) return;
+
+            const datos = ui.leerDatosTarea(formulario);
+
+            if (!empleados.some((empleado) => empleado.id === datos.empleadoId)) {
+                estadoFormulario.textContent = 'Selecciona un empleado del hotel.';
+                return;
+            }
+
+            const guardada = await operaciones.ejecutar(
+                estadoFormulario,
+                'Guardando tarea…',
+                'No se pudo guardar la tarea.',
+                async () => {
+                    const empleado = await almacen.obtenerPorId('empleados', datos.empleadoId);
+                    if (empleado.hotelId !== usuarioSesion.hotelId) {
+                        throw new Error('El empleado no pertenece a tu hotel.');
+                    }
+
+                    if (esEdicion) {
+                        const tareaActual = await almacen.obtenerPorId('tareas', id);
+                        if (!empleados.some((item) => item.id === tareaActual.empleadoId)) {
+                            throw new Error('La tarea ya no pertenece a tu hotel.');
+                        }
+                        await almacen.actualizar('tareas', id, datos);
+                    } else {
+                        await almacen.crear('tareas', { ...datos, completada: false });
+                    }
+                }
+            );
+
+            if (!guardada || !vista.isConnected) return;
+            enrutador.navegar('/acciones');
+        });
+    }
 }
 
 function inicializarTareas() {

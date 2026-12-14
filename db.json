@@ -79,6 +79,13 @@
       "email": "ivan@hotel.com",
       "hotelId": 2,
       "usuarioId": null
+    },
+    {
+      "id": 11,
+      "nombre": "Carla Méndez",
+      "email": "empleado.nuevo@example.com",
+      "hotelId": null,
+      "usuarioId": 6
     }
   ],
   "tareas": [

@@ -93,3 +93,34 @@ export function validarMensaje(valor, minimo = 20, maximo = 500) {
         || (mensaje.trim().length < minimo ? `El mensaje debe tener al menos ${minimo} caracteres.` : null)
         || (mensaje.length > maximo ? `El mensaje no puede superar los ${maximo} caracteres.` : null);
 }
+
+export function validarNombreHotel(valor) {
+    return obligatorio(valor, 'Introduce el nombre del hotel.');
+}
+
+export function validarTituloTarea(valor) {
+    return obligatorio(valor, 'Introduce el título de la tarea.');
+}
+
+export function validarDescripcionTarea(valor) {
+    const descripcion = texto(valor);
+
+    return obligatorio(descripcion, 'Escribe una descripción.')
+        || (descripcion.length < 10 ? 'La descripción debe tener al menos 10 caracteres.' : null)
+        || (descripcion.length > 300 ? 'La descripción no puede superar los 300 caracteres.' : null);
+}
+
+export function validarFechaTarea(valor) {
+    const fecha = texto(valor);
+
+    if (!fecha) return 'Introduce la fecha de la tarea.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return 'Introduce una fecha válida.';
+
+    return Number.isNaN(new Date(`${fecha}T00:00:00`).getTime())
+        ? 'Introduce una fecha válida.'
+        : null;
+}
+
+export function validarEmpleado(valor) {
+    return obligatorio(valor, 'Selecciona un empleado.');
+}

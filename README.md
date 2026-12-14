@@ -14,7 +14,7 @@
 | Prioridad | Funcionalidad | Estado |
 | --- | --- | --- |
 | Alta | Inicio con hotel asignado y botón «Acceder» | Terminada |
-| Alta | Inicio sin hotel («No hay hoteles asignados») | Pendiente |
+| Alta | Inicio sin hotel («No hay hoteles asignados») | Terminada |
 | Alta | Listado de tareas del empleado | Terminada |
 | Alta | Carga y guardado de datos con la API | Terminada |
 | Media | Búsqueda, filtro y ordenación en Mis tareas | Terminada |
@@ -22,10 +22,10 @@
 | Media | Registro de cuenta | Terminada |
 | Media | Inicio de sesión simulado | Terminada |
 | Media | Borrado de mensajes con sesión iniciada | Terminada |
-| Media | Acciones del jefe | Pendiente |
-| Media | Crear hotel | Pendiente |
-| Baja | Crear y editar tareas desde Acciones | Pendiente |
-| Baja | Asignar hoteles y empleados | Pendiente |
+| Media | Acciones del jefe | Terminada |
+| Media | Crear hotel | Terminada |
+| Baja | Crear y editar tareas desde Acciones | Terminada |
+| Baja | Asignar hoteles y empleados | Terminada |
 
 ## 2. Mapa de pantallas
 
@@ -37,8 +37,8 @@
 | Todos | Registro |
 | Empleado con hotel | Inicio + Mis tareas |
 | Empleado sin hotel | Inicio con aviso |
-| Jefe con hotel | Inicio + Tareas del hotel |
-| Jefe sin hotel | Inicio con aviso |
+| Jefe con hotel | Inicio + Tareas del hotel + Acciones + Empleados + Crear y editar tareas |
+| Jefe sin hotel | Inicio con aviso + Crear hotel |
 
 ### Pantallas
 
@@ -48,15 +48,18 @@ Todas las pantallas se muestran dentro de `index.html`. La columna «Ruta» indi
 | --- | --- | --- | --- | --- |
 | Registro de cuenta | `#/registro` | Sin sesión | Nombre, correo, contraseña, repetir, fecha y condiciones | Implementada |
 | Inicio de sesión | `#/acceso` | Todos | Nombre de usuario, correo y estado de la sesión | Implementada |
-| Inicio con hotel | `#/inicio` | Usuario con sesión | Bienvenida, hotel asignado y botón «Acceder» | Implementada |
-| Inicio sin hotel | `#/inicio` | Usuario con sesión | Bienvenida y aviso «No hay hoteles asignados» | Pendiente |
+| Inicio con hotel | `#/inicio` | Usuario con sesión | Bienvenida, hotel asignado y botones para ver tareas o gestionar el hotel | Implementada |
+| Inicio sin hotel | `#/inicio` | Usuario con sesión | Bienvenida, aviso «No hay hoteles asignados» y acceso a crear hotel para un jefe | Implementada |
 | Mis tareas | `#/tareas` | Empleado con hotel | Tareas pendientes propias con búsqueda y ordenación | Implementada |
 | Tareas del hotel | `#/tareas` | Jefe con hotel | Tareas pendientes de los empleados del hotel, con búsqueda, filtro y ordenación | Implementada |
 | Detalle de tarea | `#/tareas/:id` | Empleado o jefe con hotel | Título, descripción, estado, empleado y fecha | Implementada |
 | Formulario de contacto | `#/contacto` | Todos | Nombre, correo, teléfono, motivo y mensaje | Implementada |
 | Mensajes enviados | `#/contacto` | Todos | Mensajes guardados con borrado disponible al iniciar sesión | Implementada |
-| Acciones | — | Jefe con hotel | Botones de gestión del hotel | Pendiente |
-| Crear hotel | — | Jefe sin hotel | Creacion del hotel | Pendiente |
+| Acciones | `#/acciones` | Jefe con hotel | Nombre del hotel, enlaces de gestión y tareas del hotel | Implementada |
+| Crear hotel | `#/hotel/nuevo` | Jefe sin hotel | Nombre del hotel y aviso de vinculación | Implementada |
+| Empleados del hotel | `#/empleados` | Jefe con hotel | Empleados del hotel y empleados sin hotel con botón «Asignar» | Implementada |
+| Nueva tarea | `#/tareas/nueva` | Jefe con hotel | Título, descripción, empleado del hotel y fecha | Implementada |
+| Editar tarea | `#/tareas/:id/editar` | Jefe con hotel | Los mismos campos de la tarea, sin cambiar su estado | Implementada |
 
 # Hito 2
 
@@ -75,6 +78,11 @@ Todas las pantallas se muestran dentro de `index.html`. La columna «Ruta» indi
 | Contacto | `telefono` | Opcional; regex si se rellena; obligatorio si se marca «Prefiero que me llaméis» | «Introduce un teléfono para que podamos llamarte.» / «Introduce un teléfono válido de 9 dígitos.» |
 | Contacto | `motivo` | Obligatorio | «Selecciona un motivo.» |
 | Contacto | `mensaje` | Obligatorio, entre 20 y 500 caracteres | «Escribe tu mensaje.» / «El mensaje debe tener al menos 20 caracteres.» / «El mensaje no puede superar los 500 caracteres.» |
+| Crear hotel | `nombre` | Obligatorio | «Introduce el nombre del hotel.» |
+| Nueva o editar tarea | `titulo` | Obligatorio | «Introduce el título de la tarea.» |
+| Nueva o editar tarea | `descripcion` | Obligatoria, entre 10 y 300 caracteres | «Escribe una descripción.» / «La descripción debe tener al menos 10 caracteres.» / «La descripción no puede superar los 300 caracteres.» |
+| Nueva o editar tarea | `empleadoId` | Obligatorio y empleado del hotel | «Selecciona un empleado.» |
+| Nueva o editar tarea | `fecha` | Obligatoria y con formato válido | «Introduce la fecha de la tarea.» / «Introduce una fecha válida.» |
 
 ## Qué he hecho
 
@@ -142,3 +150,13 @@ Al enviar el formulario de contacto, hago un `POST /mensajes`. La URL lleva el n
 - Al pulsar «Marcar como completada» se comprueba que la tarea pertenece al usuario, se envía `PATCH /tareas/:id` con `{ "completada": true }` y se vuelve a cargar el listado.
 - Un gestor de operaciones evita lanzar dos peticiones mientras una está en curso.
 - El título de cada tarea abre `#/tareas/:id`. Si la tarea no existe o no pertenece al usuario, se muestra un aviso en lugar del detalle.
+
+## Gestión de hoteles, empleados y tareas
+
+- Un jefe sin hotel entra en `#/hotel/nuevo`. Al crear el hotel se hace `POST /hoteles` y después `PATCH /usuarios/:id` para guardar su `hotelId`. Si falla la vinculación, se borra el hotel recién creado para no dejar datos huérfanos. Después se actualiza la sesión y la cabecera.
+- `#/acciones` muestra el hotel del jefe, enlaces de gestión y todas sus tareas con enlace de detalle y de edición.
+- `#/empleados` separa los empleados del hotel de los que no tienen hotel. Al asignar uno se comprueba que sigue sin hotel, se actualiza `empleados.hotelId` y, si tiene cuenta, `usuarios.hotelId`. Si falla la cuenta, se revierte el empleado.
+- `#/tareas/nueva` y `#/tareas/:id/editar` comparten formulario. El desplegable solo contiene empleados del hotel y la edición no cambia el estado de la tarea.
+- Antes de escribir se comprueba el permiso: no se puede asignar un empleado de otro hotel, ni editar una tarea que no pertenece al hotel.
+- Las guardas del router y las comprobaciones de las operaciones se hacen en el cliente. JSON Server no comprueba permisos, así que esto sigue siendo una simulación.
+- La relación entre los datos queda así: `usuarios.hotelId` indica el hotel del jefe y de la cuenta del empleado; `empleados.hotelId` indica el hotel de la ficha; `empleados.usuarioId` une la ficha con su cuenta; y `tareas.empleadoId` asigna la tarea a un empleado. No se guarda el jefe dentro del hotel para no tener dos fuentes de verdad.
