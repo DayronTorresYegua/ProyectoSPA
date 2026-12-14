@@ -118,6 +118,18 @@ export class Router {
     }
 
     /**
+     * Decodifica un segmento de la ruta sin romper la navegación si el hash
+     * contiene una secuencia de escape mal formada.
+     */
+    decodificarSegmento(valor) {
+        try {
+            return decodeURIComponent(valor);
+        } catch {
+            return valor;
+        }
+    }
+
+    /**
      * Compara un patrón con los segmentos de la ruta.
      * Devuelve los parámetros encontrados o null si no coincide.
      */
@@ -127,7 +139,7 @@ export class Router {
         const parametros = {};
         for (let i = 0; i < patron.length; i++) {
             if (patron[i].startsWith(':')) {
-                parametros[patron[i].slice(1)] = decodeURIComponent(segmentos[i]);
+                parametros[patron[i].slice(1)] = this.decodificarSegmento(segmentos[i]);
             } else if (patron[i] !== segmentos[i]) {
                 return null;
             }

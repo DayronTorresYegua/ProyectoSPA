@@ -13,6 +13,21 @@ function haceAnios(anios) {
     return fechaISO(new Date(hoy.getFullYear() - anios, hoy.getMonth(), hoy.getDate()));
 }
 
+/** Comprueba que la fecha existe de verdad, no solo que tenga el formato ISO. */
+function fechaReal(fecha) {
+    const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+    if (!partes) return false;
+
+    const anio = Number(partes[1]);
+    const mes = Number(partes[2]);
+    const dia = Number(partes[3]);
+    const construida = new Date(anio, mes - 1, dia);
+
+    return construida.getFullYear() === anio
+        && construida.getMonth() === mes - 1
+        && construida.getDate() === dia;
+}
+
 export function validarNombre(valor) {
     return obligatorio(valor, 'Introduce tu nombre.');
 }
@@ -49,7 +64,7 @@ export function validarFechaNacimiento(valor, fechaMaxima = haceAnios(16)) {
         return 'Introduce tu fecha de nacimiento.';
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+    if (!fechaReal(fecha)) {
         return 'Introduce una fecha de nacimiento válida.';
     }
 
@@ -114,11 +129,7 @@ export function validarFechaTarea(valor) {
     const fecha = texto(valor);
 
     if (!fecha) return 'Introduce la fecha de la tarea.';
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return 'Introduce una fecha válida.';
-
-    return Number.isNaN(new Date(`${fecha}T00:00:00`).getTime())
-        ? 'Introduce una fecha válida.'
-        : null;
+    return fechaReal(fecha) ? null : 'Introduce una fecha válida.';
 }
 
 export function validarEmpleado(valor) {

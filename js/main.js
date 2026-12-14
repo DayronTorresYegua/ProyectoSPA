@@ -25,7 +25,7 @@ function leerSesion() {
     try {
         const usuario = JSON.parse(sessionStorage.getItem(CLAVE_SESION));
         if (sesionValida(usuario)) return usuario;
-    } catch (error) {
+    } catch {
         // Una sesión guardada con un formato incorrecto se descarta.
     }
 
@@ -323,11 +323,19 @@ function inicializarRegistro() {
         if (operaciones.enCurso || !confirm(`¿Borrar el usuario "${nombre}"?`)) return;
 
         const borrado = await operaciones.ejecutar(estadoLista, 'Borrando usuario…', 'No se pudo borrar el usuario.', async () => {
+            // Primero se desvinculan las fichas para no dejar referencias a una cuenta borrada.
+            const empleados = await almacen.obtenerTodos('empleados', { usuarioId: id });
+            await Promise.all(empleados.map((empleado) =>
+                almacen.actualizar('empleados', empleado.id, { usuarioId: null })
+            ));
             await almacen.borrar('usuarios', id);
         });
 
         if (!borrado) return;
-        if (usuarioSesion?.id === id) cerrarSesion();
+        if (usuarioSesion?.id === id) {
+            cerrarSesion();
+            return;
+        }
         if (idEnEdicion === id) cancelarEdicion();
         await pintarUsuarios();
     }

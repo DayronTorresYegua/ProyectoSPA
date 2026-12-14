@@ -3,9 +3,24 @@
 ## Cómo arrancar el proyecto
 
 1. Abre una terminal en la carpeta del proyecto y ejecuta `npm install`.
-2. Ejecuta `npm run api` y deja esa terminal abierta. La API se abre en `http://localhost:3000` y usa los datos de `db.json`.
+2. Ejecuta `npm run api` y deja esa terminal abierta. La API se abre en `http://localhost:3000` y usa los datos de `db.json`. El script arranca json-server con `--foreignKeySuffix _id`: así se desactiva el borrado en cascada, que falla cuando una clave foránea vale `null`, y la aplicación controla la coherencia de los datos.
 3. Abre `index.html` con Live Server desde VS Code. Si prefieres usar Python, abre otra terminal en la carpeta del proyecto, ejecuta `python3 -m http.server 5500` y entra en `http://localhost:5500`.
 4. Para probar el acceso, pulsa «Iniciar sesión» y usa el nombre `ana.demo` y el correo `ana.demo@example.com`. También puedes crear una cuenta desde esa pantalla.
+
+### Usuarios ficticios
+
+El acceso pide nombre y correo; no hay contraseña.
+
+| Perfil | Nombre | Correo | Hotel | Para probar |
+| --- | --- | --- | --- | --- |
+| Empleado con hotel | `ana.demo` | `ana.demo@example.com` | Hotel 1 | Mis tareas y detalle de tarea |
+| Empleado con otro hotel | `empleado.demo` | `empleado.demo@example.com` | Hotel 2 | Que un empleado no vea tareas de otro hotel |
+| Empleado sin hotel | `empleado.nuevo` | `empleado.nuevo@example.com` | Sin hotel | Aviso de inicio y asignación a un hotel |
+| Jefe con hotel | `jefe.demo` | `jefe.demo@example.com` | Hotel 1 | Acciones, empleados y tareas del hotel |
+| Jefe sin hotel | `jefe.nuevo` | `jefe.nuevo@example.com` | Sin hotel | Crear un hotel y quedar vinculado |
+| Empleado adicional | `yo` | `prueba@prueba.com` | Hotel 1 | Segunda cuenta de empleado |
+
+`empleado.nuevo` está vinculado a la ficha 11 (Carla Méndez). Si un jefe le asigna un hotel, se actualizan tanto la ficha como su cuenta.
 
 # Parte 1 · Planificación
 
@@ -26,6 +41,7 @@
 | Media | Crear hotel | Terminada |
 | Baja | Crear y editar tareas desde Acciones | Terminada |
 | Baja | Asignar hoteles y empleados | Terminada |
+| Baja | Revisión técnica y documentación final | Terminada |
 
 ## 2. Mapa de pantallas
 
@@ -60,6 +76,16 @@ Todas las pantallas se muestran dentro de `index.html`. La columna «Ruta» indi
 | Empleados del hotel | `#/empleados` | Jefe con hotel | Empleados del hotel y empleados sin hotel con botón «Asignar» | Implementada |
 | Nueva tarea | `#/tareas/nueva` | Jefe con hotel | Título, descripción, empleado del hotel y fecha | Implementada |
 | Editar tarea | `#/tareas/:id/editar` | Jefe con hotel | Los mismos campos de la tarea, sin cambiar su estado | Implementada |
+| Página no encontrada | Cualquier ruta no registrada | Todos | Aviso de dirección inexistente y enlace al inicio | Implementada |
+
+### Restricciones de acceso
+
+- **Sin sesión:** `#/inicio`, `#/tareas`, `#/tareas/:id`, `#/acciones`, `#/empleados`, `#/hotel/nuevo` y los formularios de tarea redirigen a `#/acceso`.
+- **Empleado sin hotel:** puede entrar en `#/inicio` y `#/contacto`. `#/tareas` y las rutas de jefe lo devuelven a `#/inicio`.
+- **Empleado con hotel:** puede entrar en `#/inicio`, `#/tareas`, `#/tareas/:id` y `#/contacto`. Las rutas de jefe lo devuelven a `#/inicio`.
+- **Jefe sin hotel:** puede entrar en `#/inicio`, `#/hotel/nuevo` y `#/contacto`. `#/tareas` lo devuelve a `#/inicio`; `#/acciones`, `#/empleados` y los formularios de tarea lo devuelven a `#/hotel/nuevo`.
+- **Jefe con hotel:** puede entrar en `#/inicio`, `#/tareas`, `#/tareas/:id`, `#/acciones`, `#/empleados`, `#/tareas/nueva`, `#/tareas/:id/editar` y `#/contacto`. `#/hotel/nuevo` lo devuelve a `#/acciones`.
+- **Rutas públicas:** `#/acceso`, `#/registro`, `#/contacto` y la página 404. `#/registro` conserva la gestión de usuarios de hitos anteriores y no está protegida por sesión.
 
 # Hito 2
 
@@ -86,7 +112,7 @@ Todas las pantallas se muestran dentro de `index.html`. La columna «Ruta» indi
 
 ## Qué he hecho
 
-- Creado `almacen.js` con `obtenerTodos`, `obtenerPorId`, `crear`, `actualizar` y `borrar` sobre `localStorage`.
+- Creado `almacen.js` con `obtenerTodos`, `obtenerPorId`, `crear`, `actualizar` y `borrar`. En el Hito 2 usaba `localStorage`; desde el Hito 3 usa JSON Server mediante `fetch`.
 - Creado `validacion.js` con funciones que reciben el valor y devuelven el mensaje de error o `null`.
 - Separado `ui.js` (creación del DOM) de `main.js` (estado, eventos y persistencia).
 - Añadido `novalidate` a los dos formularios: valida solo JavaScript.
@@ -141,6 +167,56 @@ if (usuario) guardarSesion(usuario);
 Al enviar el formulario de contacto, hago un `POST /mensajes`. La URL lleva el nombre de la colección y el cuerpo lleva los datos del formulario y la fecha en JSON. La API devuelve el mensaje guardado en JSON, con su identificador. Para la ayuda hago `GET /ayuda.txt` sin cuerpo y la respuesta es texto plano, que leo con `response.text()`.
 
 # Hito 4
+
+## Descripción del Hito 4
+
+El Hito 4 amplía ProyectoSPA para que un jefe pueda crear su hotel, consultar y asignar empleados y crear o editar tareas. Un empleado sigue viendo solo sus tareas y un jefe ve las de los empleados de su hotel. La aplicación mantiene la separación entre `ui.js`, que construye el DOM, y `main.js`, que gestiona el estado, la sesión, los eventos y las peticiones.
+
+## Funcionalidades implementadas
+
+- Inicio distinto para empleado y jefe, con hotel asignado o con aviso si no tiene hotel.
+- Listado de tareas por empleado o por hotel, con búsqueda, filtro por empleado, ordenación por fecha y resumen de pendientes.
+- Detalle de tarea y marcado como completada con comprobación de permisos.
+- Creación de un hotel por parte de un jefe sin hotel, con vinculación a su cuenta.
+- Pantalla de acciones del jefe con enlaces a empleados, tareas y creación de tareas.
+- Consulta de empleados del hotel y de empleados sin hotel, con asignación.
+- Creación y edición de tareas con un formulario compartido y empleados limitados al hotel.
+- Actualización de la sesión y de la cabecera cuando cambia el hotel del usuario.
+- Prevención de operaciones duplicadas, conservación de datos si falla una petición y estados vacíos.
+
+## Arquitectura de la SPA
+
+`index.html` solo contiene la cabecera y el contenedor `<main id="app">`. La dirección hash decide qué vista se construye y se inserta en ese contenedor.
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `js/main.js` | Estado de la aplicación, sesión, eventos, permisos y coordinación de peticiones. |
+| `js/router.js` | Clase `Router`: registra rutas, lee el hash y muestra la vista correspondiente. |
+| `js/ui.js` | Crea y actualiza el DOM de cada pantalla. |
+| `js/almacen.js` | Centraliza las peticiones a JSON Server con `fetch`. |
+| `js/validacion.js` | Funciones puras que devuelven el mensaje de error o `null`. |
+
+El recorrido habitual es: cambia el hash → `Router.resolver()` busca la ruta → llama a la función de `main.js` → `ui.js` crea la vista → `main.js` pide los datos a `almacen.js` → `ui.js` los pinta. Al cambiar de vista se reconstruye el contenido, así que no se acumulan eventos de pantallas anteriores.
+
+## Conceptos de orientación a objetos
+
+- **Clase y objeto:** `js/router.js` define la clase `Router`. Cada aplicación crea un objeto `enrutador = new Router(...)` con sus propias rutas y su contenedor.
+- **Propiedades y métodos:** el router guarda `contenedor`, `rutas` y `rutaInicial`, y ofrece métodos como `registrar`, `resolver`, `navegar`, `comparar` o `redirigir`.
+- **Encapsulación:** cada módulo esconde sus detalles. `main.js` no sabe cómo se construye el DOM y `ui.js` no sabe cómo se guardan los datos. `crearGestorOperaciones` devuelve un objeto con un getter `enCurso` y el método `ejecutar`, que controla su estado interno.
+- **Abstracción:** `almacen.js` ofrece operaciones sencillas (`obtenerTodos`, `crear`, `actualizar`, `borrar`) y oculta los detalles de `fetch` y de la URL de la API.
+- **Objetos de datos:** la sesión (`usuarioSesion`) y las respuestas de la API son objetos con propiedades como `id`, `rol`, `hotelId` o `empleadoId`.
+- **Herencia:** no se usa porque no hay una jerarquía de clases que la necesite. Añadirla complicaría el proyecto sin mejorar ninguna pantalla.
+
+## Revisión técnica de la fase 6
+
+- Corregido el router para que un hash con una secuencia de escape mal formada no lance `URIError`; el segmento se deja tal cual y la ruta sigue funcionando.
+- Eliminado el enlace vacío del icono de la luna, que recargaba la página sin cambiar el tema. La imagen queda como elemento decorativo.
+- Los validadores de fecha comprueban que la fecha existe de verdad, no solo que tenga el formato `AAAA-MM-DD`.
+- Al borrar un usuario se desvinculan antes sus fichas de empleado (`usuarioId: null`) para no dejar referencias a una cuenta que ya no existe.
+- Corregido el borrado en la API: json-server 0.17.4 devolvía un error 500 al borrar cualquier registro si existía una clave foránea con valor `null`. El script `npm run api` usa `--foreignKeySuffix _id` para no ejecutar el borrado en cascada. La aplicación ya desvincula y comprueba los datos que dependen de cada registro.
+- Eliminadas dos variables que no se usaban y corregido el caso de borrar la propia cuenta desde Registro.
+- No se instala ESLint: el desarrollador ya utiliza Error Lens en el editor. La sintaxis se comprueba con `node --check`.
+- Las decisiones técnicas del Hito 4 se explican en `DECISIONES.md`.
 
 ## Gestión de tareas
 

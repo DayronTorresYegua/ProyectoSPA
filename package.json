@@ -4,7 +4,7 @@
   "description": "| Prioridad | Funcionalidad | Estado | | --- | --- | --- | | Alta | Inicio con hotel asignado y botón «Acceder» | Terminada | | Alta | Inicio sin hotel («No hay hoteles asignados») | Pendiente | | Alta | Listado de tareas del empleado | Terminada | | Media | Marcar tarea como completada | Pendiente | | Media | Registro de cuenta | Terminada | | Media | Inicio de sesión | Pendiente | | Media | Acciones del jefe | Pendiente | | Media | Crear hotel | Pendiente | | Baja | Crear y editar tareas desde Acciones | Pendiente | | Baja | Asignar hoteles y empleados | Pendiente |",
   "main": "index.js",
   "scripts": {
-    "api": "json-server --watch db.json",
+    "api": "json-server --watch db.json --foreignKeySuffix _id",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

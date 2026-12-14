@@ -29,7 +29,8 @@ export async function obtenerPorId(coleccion, id) {
 }
 
 export async function crear(coleccion, dato) {
-    const { id, ...datos } = dato;
+    const datos = { ...dato };
+    delete datos.id;
     return pedir(coleccion, 'POST', datos);
 }
 
