@@ -149,5 +149,26 @@
       "id": 2
     }
   ],
-  "mensajes": []
+  "mensajes": [
+    {
+      "nombre": "yo",
+      "email": "prueba@prueba.com",
+      "telefono": "",
+      "motivo": "Incidencia con la reserva",
+      "mensaje": "sadassadassadassadas",
+      "prefiereLlamada": false,
+      "fecha": "2026-12-10T09:01:56.980Z",
+      "id": 1
+    },
+    {
+      "nombre": "yo2",
+      "email": "prueba@prueba.com",
+      "telefono": "",
+      "motivo": "Reservar habitación",
+      "mensaje": "sadassadassadassadas",
+      "prefiereLlamada": false,
+      "fecha": "2026-12-10T09:02:19.168Z",
+      "id": 2
+    }
+  ]
 }

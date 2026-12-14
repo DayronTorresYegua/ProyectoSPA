@@ -57,10 +57,14 @@ export function insertarEnlaceContacto() {
     sesion.before(elemento);
 }
 
+function textoBienvenida(usuario) {
+    return `Bienvenido, ${usuario?.nombre ?? 'Usuario'}`;
+}
+
 export function pintarCabeceraSesion(usuario, alCerrarSesion) {
     const cabecera = document.getElementById('cabeceraSesion');
     const bienvenida = document.getElementById('bienvenida');
-    if (bienvenida) bienvenida.textContent = `Bienvenido, ${usuario?.nombre ?? 'Usuario'}`;
+    if (bienvenida) bienvenida.textContent = textoBienvenida(usuario);
 
     cabecera.replaceChildren();
     if (usuario) {
@@ -74,6 +78,34 @@ export function pintarCabeceraSesion(usuario, alCerrarSesion) {
     const acceso = el('a', null, 'Iniciar sesión');
     acceso.href = new URL('../pages/formularioInicioSesion.html', import.meta.url);
     cabecera.append(acceso);
+}
+
+export function crearVistaInicio(usuario) {
+    const seccion = el('section');
+    const bienvenida = el('h1', null, textoBienvenida(usuario));
+    bienvenida.id = 'bienvenida';
+
+    const acceder = el('a', 'caja-hotel__boton', 'Acceder');
+    acceder.href = 'pages/tareasEmpleado.html';
+
+    const cajaHotel = el('article', 'caja-hotel');
+    cajaHotel.append(el('h3', 'caja-hotel__titulo', 'Hotel asignado'), acceder);
+
+    seccion.append(bienvenida, el('h2', null, 'Mis hoteles'), cajaHotel);
+    return seccion;
+}
+
+export function crearVistaNoEncontrada() {
+    const seccion = el('section');
+    const enlace = el('a', null, 'Volver al inicio');
+    enlace.href = '#/inicio';
+
+    seccion.append(
+        el('h1', null, 'Página no encontrada'),
+        el('p', null, 'La dirección que has escrito no existe.'),
+        enlace
+    );
+    return seccion;
 }
 
 function crearCampoAcceso(nombre, etiqueta, tipo, autocomplete) {
@@ -352,10 +384,11 @@ export function leerDatosContacto() {
     };
 }
 
-export function rellenarContacto({ nombre, email }) {
+export function rellenarContacto({ nombre, email, telefono }) {
     const campos = formContacto().elements;
     campos.nombre.value = nombre || '';
     campos.email.value = email || '';
+    campos.telefono.value = telefono || '';
 }
 
 export function limpiarFormularioContacto() {

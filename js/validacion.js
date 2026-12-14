@@ -21,7 +21,7 @@ export function validarEmail(valor) {
     const email = texto(valor);
 
     return obligatorio(email, 'Introduce tu correo electrónico.')
-        || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+        || (/^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/.test(email)
             ? null
             : 'Introduce un correo electrónico válido.');
 }
@@ -77,7 +77,7 @@ export function validarTelefono(valor, obligatorioLlamar = false) {
 
     const normalizado = telefono.replace(/[\s.-]/g, '');
 
-    return /^(\+34)?[6789]\d{8}$/.test(normalizado)
+    return /^[67]\d{8}$/.test(normalizado)
         ? null
         : 'Introduce un teléfono válido de 9 dígitos.';
 }

@@ -1,6 +1,7 @@
 import * as almacen from './almacen.js';
 import * as ui from './ui.js';
 import * as validar from './validacion.js';
+import { Router } from './router.js';
 
 const DIAS_RECORDADO = 30;
 const CLAVE_SESION = 'usuarioSesion';
@@ -12,6 +13,7 @@ let usuarioSesion = leerSesion();
 
 document.addEventListener('DOMContentLoaded', () => {
     ui.insertarEnlaceContacto();
+    if (document.getElementById('app')) iniciarAplicacion();
     if (document.getElementById('listaTareas')) {
         inicializarTareas();
         cargarAyuda();
@@ -66,6 +68,14 @@ function cerrarSesion() {
     } else {
         document.querySelector('#cabeceraSesion a').focus();
     }
+}
+
+function iniciarAplicacion() {
+    const enrutador = new Router(document.getElementById('app'));
+
+    enrutador.registrar('/inicio', () => ui.crearVistaInicio(usuarioSesion));
+    enrutador.registrarNoEncontrada(() => ui.crearVistaNoEncontrada());
+    enrutador.iniciar();
 }
 
 function inicializarAcceso() {
@@ -185,7 +195,7 @@ async function cargarAyuda() {
     }
 }
 
-function conectarValidacion(formulario, reglas) {
+function conectarValidacion(formulario, reglas, blurAlSalir = null) {
     const tocados = new Set();
     const nombres = Object.keys(reglas);
 
@@ -201,7 +211,11 @@ function conectarValidacion(formulario, reglas) {
         const campo = formulario.elements[nombre];
         campo.addEventListener('blur', () => {
             tocados.add(nombre);
-            validar(nombre);
+            const error = validar(nombre);
+
+            if (!error && blurAlSalir) {
+                blurAlSalir(nombre, campo.value)
+            }
         });
         ['input', 'change'].forEach((evento) => campo.addEventListener(evento, () => {
             if (tocados.has(nombre)) validar(nombre);
@@ -344,7 +358,7 @@ function inicializarContacto() {
         });
 
         if (!guardado) return;
-        guardarRecordado(mensaje.nombre, mensaje.email);
+        guardarRecordado(mensaje.nombre, mensaje.email, mensaje.telefono);
         ui.limpiarFormularioContacto();
         validacionContacto.limpiar();
         await pintarMensajes();
@@ -356,7 +370,7 @@ function inicializarContacto() {
         telefono: (valor, campo) => validar.validarTelefono(valor, campo.required),
         motivo: validar.validarMotivo,
         mensaje: (valor, campo) => validar.validarMensaje(valor, campo.minLength, campo.maxLength)
-    });
+    }, actualizarRecordado);
 
     formulario.elements.mensaje.addEventListener('input', ui.actualizarContadorMensaje);
     formulario.elements.prefiereLlamada.addEventListener('change', () => {
@@ -387,8 +401,8 @@ async function borrarMensaje(id) {
     if (borrado) await pintarMensajes();
 }
 
-function guardarRecordado(nombre, email) {
-    const datos = encodeURIComponent(JSON.stringify({ nombre, email }));
+function guardarRecordado(nombre, email, telefono) {
+    const datos = encodeURIComponent(JSON.stringify({ nombre, email, telefono }));
     const segundos = DIAS_RECORDADO * 24 * 60 * 60;
     document.cookie = `contactoRecordado=${datos}; Max-Age=${segundos}; Path=/; SameSite=Lax`;
 }
@@ -410,4 +424,23 @@ function leerRecordado() {
 function rellenarRecordado() {
     const datos = leerRecordado();
     if (datos) ui.rellenarContacto(datos);
+}
+
+function actualizarRecordado(nombreCampo, valor) {
+
+    const camposRecordados = ['nombre', 'email', 'telefono']
+
+    if (!camposRecordados.includes(nombreCampo)) return; 
+
+    const datos = leerRecordado() ?? {
+        nombre: '',
+        email: '',
+        telefono: ''
+    }
+
+    datos[nombreCampo] = valor.trim()
+
+    guardarRecordado(datos.nombre, datos.email, datos.telefono)
+
+
 }
