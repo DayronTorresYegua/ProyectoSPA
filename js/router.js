@@ -19,9 +19,11 @@ export class Router {
     /**
      * Asocia un patrón de ruta con la función que crea su vista.
      * El patrón puede incluir parámetros con dos puntos, por ejemplo '/tareas/:id'.
+     * La función de acceso es opcional: devuelve null si se permite la ruta o la
+     * ruta a la que hay que redirigir si no se permite.
      */
-    registrar(patron, vista) {
-        this.rutas.push({ segmentos: this.dividir(patron), vista });
+    registrar(patron, vista, acceso = null) {
+        this.rutas.push({ segmentos: this.dividir(patron), vista, acceso });
         return this;
     }
 
@@ -55,13 +57,34 @@ export class Router {
 
         for (const ruta of this.rutas) {
             const parametros = this.comparar(ruta.segmentos, segmentos);
-            if (parametros) {
-                this.mostrar(ruta.vista, parametros);
+            if (!parametros) continue;
+
+            const redireccion = ruta.acceso ? ruta.acceso(parametros) : null;
+            if (redireccion) {
+                // Si la redirección apunta a la misma ruta, no se muestra la vista
+                // protegida para evitar un bucle de redirecciones.
+                if (!this.redirigir(redireccion)) this.mostrar(this.vistaNoEncontrada, {});
                 return;
             }
+
+            this.mostrar(ruta.vista, parametros);
+            return;
         }
 
         this.mostrar(this.vistaNoEncontrada, {});
+    }
+
+    /**
+     * Lleva al usuario a otra ruta sin dejar la ruta rechazada en el historial.
+     * Devuelve false si ya está en esa ruta, para no repetir la redirección.
+     */
+    redirigir(ruta) {
+        const hash = `#${this.normalizar(ruta)}`;
+        if (window.location.hash === hash) return false;
+
+        window.history.replaceState(null, '', hash);
+        this.resolver();
+        return true;
     }
 
     /**

@@ -1,4 +1,14 @@
 {
+  "hoteles": [
+    {
+      "id": 1,
+      "nombre": "Hotel Costa Azul"
+    },
+    {
+      "id": 2,
+      "nombre": "Hotel Sierra Norte"
+    }
+  ],
   "empleados": [
     {
       "id": 1,
@@ -139,14 +149,54 @@
       "nombre": "ana.demo",
       "email": "ana.demo@example.com",
       "fechaNacimiento": "2004-03-12",
-      "condiciones": true
+      "condiciones": true,
+      "rol": "empleado",
+      "hotelId": 1
     },
     {
       "nombre": "yo",
       "email": "prueba@prueba.com",
       "fechaNacimiento": "2010-12-08",
       "condiciones": true,
-      "id": 2
+      "id": 2,
+      "rol": "empleado",
+      "hotelId": 1
+    },
+    {
+      "id": 3,
+      "nombre": "jefe.demo",
+      "email": "jefe.demo@example.com",
+      "fechaNacimiento": "1988-02-14",
+      "condiciones": true,
+      "rol": "jefe",
+      "hotelId": 1
+    },
+    {
+      "id": 4,
+      "nombre": "jefe.nuevo",
+      "email": "jefe.nuevo@example.com",
+      "fechaNacimiento": "1992-09-30",
+      "condiciones": true,
+      "rol": "jefe",
+      "hotelId": null
+    },
+    {
+      "id": 5,
+      "nombre": "empleado.demo",
+      "email": "empleado.demo@example.com",
+      "fechaNacimiento": "1995-06-18",
+      "condiciones": true,
+      "rol": "empleado",
+      "hotelId": 2
+    },
+    {
+      "id": 6,
+      "nombre": "empleado.nuevo",
+      "email": "empleado.nuevo@example.com",
+      "fechaNacimiento": "1999-11-05",
+      "condiciones": true,
+      "rol": "empleado",
+      "hotelId": null
     }
   ],
   "mensajes": [

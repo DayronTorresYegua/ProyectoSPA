@@ -47,13 +47,19 @@ export function limpiarErrores(formulario) {
     });
 }
 
-export function insertarEnlaceContacto() {
-    const sesion = document.getElementById('cabeceraSesion');
-    const enlace = el('a', null, 'Contacto');
-    enlace.href = '#/contacto';
-    const elemento = el('li');
-    elemento.append(enlace);
-    sesion.before(elemento);
+function enlace(texto, href) {
+    const elemento = el('a', null, texto);
+    elemento.href = href;
+    return elemento;
+}
+
+/** Dibuja en la cabecera los enlaces de navegación que recibe del llamador. */
+export function pintarNavegacion(enlaces) {
+    const contenedor = document.getElementById('cabeceraNavegacion');
+    if (!contenedor) return;
+
+    contenedor.replaceChildren();
+    enlaces.forEach(({ texto, href }) => contenedor.append(enlace(texto, href)));
 }
 
 function textoBienvenida(usuario) {
@@ -84,14 +90,52 @@ export function crearVistaInicio(usuario) {
     const bienvenida = el('h1', null, textoBienvenida(usuario));
     bienvenida.id = 'bienvenida';
 
-    const acceder = el('a', 'caja-hotel__boton', 'Acceder');
-    acceder.href = '#/tareas';
+    if (!usuario) {
+        seccion.append(bienvenida);
+        return seccion;
+    }
+
+    const esJefe = usuario.rol === 'jefe';
+    seccion.append(bienvenida, el('h2', null, esJefe ? 'Mi hotel' : 'Mis hoteles'));
+
+    if (!Number.isInteger(usuario.hotelId)) {
+        seccion.append(crearAvisoSinHotel(esJefe));
+        return seccion;
+    }
 
     const cajaHotel = el('article', 'caja-hotel');
-    cajaHotel.append(el('h3', 'caja-hotel__titulo', 'Hotel asignado'), acceder);
+    cajaHotel.append(el('p', 'caja-hotel__etiqueta', 'Hotel asignado'));
 
-    seccion.append(bienvenida, el('h2', null, 'Mis hoteles'), cajaHotel);
+    const nombreHotel = el('h3', 'caja-hotel__titulo', 'Cargando hotel…');
+    nombreHotel.id = 'nombreHotel';
+    cajaHotel.append(nombreHotel);
+
+    if (esJefe) {
+        cajaHotel.append(el('p', null, 'Panel de jefe: la gestión del hotel llegará en una fase posterior.'));
+    } else {
+        const acceder = el('a', 'caja-hotel__boton', 'Acceder');
+        acceder.href = '#/tareas';
+        cajaHotel.append(acceder);
+    }
+
+    seccion.append(cajaHotel);
     return seccion;
+}
+
+function crearAvisoSinHotel(esJefe) {
+    const aviso = el('p', null, 'No hay hoteles asignados.');
+
+    if (!esJefe) {
+        aviso.classList.add('caja-hotel__aviso');
+        return aviso;
+    }
+
+    const cajaHotel = el('article', 'caja-hotel');
+    cajaHotel.append(
+        aviso,
+        el('p', null, 'La creación del hotel estará disponible en una fase posterior.')
+    );
+    return cajaHotel;
 }
 
 export function crearVistaNoEncontrada() {

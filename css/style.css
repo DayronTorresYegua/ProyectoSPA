@@ -42,6 +42,13 @@
     height: 1.5rem;
 }
 
+.cabecera__navegacion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+}
+
 .cabecera__sesion {
     display: flex;
     flex-wrap: wrap;

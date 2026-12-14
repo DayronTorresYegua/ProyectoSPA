@@ -6,10 +6,10 @@ import { Router } from './router.js';
 const DIAS_RECORDADO = 30;
 const CLAVE_SESION = 'usuarioSesion';
 let usuarioSesion = leerSesion();
+let enrutador = null;
 
 document.addEventListener('DOMContentLoaded', () => {
     if (!document.getElementById('app')) return;
-    ui.insertarEnlaceContacto();
     iniciarAplicacion();
     actualizarSesion();
 });
@@ -18,23 +18,46 @@ window.addEventListener('pageshow', (evento) => {
     if (!evento.persisted || !document.getElementById('app')) return;
     usuarioSesion = leerSesion();
     actualizarSesion();
+    enrutador?.resolver();
 });
 
 function leerSesion() {
     try {
-        return JSON.parse(sessionStorage.getItem(CLAVE_SESION));
+        const usuario = JSON.parse(sessionStorage.getItem(CLAVE_SESION));
+        if (sesionValida(usuario)) return usuario;
     } catch (error) {
-        return null;
+        // Una sesión guardada con un formato incorrecto se descarta.
     }
+
+    sessionStorage.removeItem(CLAVE_SESION);
+    return null;
 }
 
-function guardarSesion({ id, nombre }) {
-    const usuario = { id, nombre };
+/** La sesión debe incluir un rol conocido y un hotel válido (o null). */
+function sesionValida(usuario) {
+    return Boolean(
+        usuario &&
+        Number.isInteger(usuario.id) &&
+        typeof usuario.nombre === 'string' &&
+        (usuario.rol === 'empleado' || usuario.rol === 'jefe') &&
+        (usuario.hotelId === null || Number.isInteger(usuario.hotelId))
+    );
+}
+
+function guardarSesion({ id, nombre, email, rol, hotelId }) {
+    const usuario = {
+        id,
+        nombre,
+        email,
+        rol: rol === 'jefe' ? 'jefe' : 'empleado',
+        hotelId: Number.isInteger(hotelId) ? hotelId : null
+    };
     sessionStorage.setItem(CLAVE_SESION, JSON.stringify(usuario));
     usuarioSesion = usuario;
 }
 
 function actualizarSesion(raiz = document) {
+    ui.pintarNavegacion(opcionesNavegacion(usuarioSesion));
     ui.pintarCabeceraSesion(usuarioSesion, cerrarSesion);
     ui.actualizarBotonesMensajes(Boolean(usuarioSesion), raiz);
 
@@ -46,27 +69,44 @@ function actualizarSesion(raiz = document) {
     }
 }
 
+/** Enlaces de cabecera permitidos para la sesión actual. */
+function opcionesNavegacion(usuario) {
+    const enlaces = [];
+
+    if (puedeUsarTareas(usuario)) {
+        enlaces.push({ texto: 'Tareas', href: '#/tareas' });
+    }
+    enlaces.push({ texto: 'Contacto', href: '#/contacto' });
+
+    return enlaces;
+}
+
+function puedeUsarTareas(usuario) {
+    return Boolean(
+        usuario &&
+        usuario.rol === 'empleado' &&
+        Number.isInteger(usuario.hotelId)
+    );
+}
+
 function cerrarSesion() {
     sessionStorage.removeItem(CLAVE_SESION);
     usuarioSesion = null;
     actualizarSesion();
+    enrutador?.navegar('/acceso');
 
     const formulario = document.getElementById('form-acceso');
-    if (formulario) {
-        formulario.elements.nombre.focus();
-    } else {
-        document.querySelector('#cabeceraSesion a').focus();
-    }
+    if (formulario) formulario.elements.nombre.focus();
 }
 
 function iniciarAplicacion() {
-    const enrutador = new Router(document.getElementById('app'));
+    enrutador = new Router(document.getElementById('app'));
 
-    registrarVista(enrutador, '/inicio', inicializarInicio);
+    registrarVista(enrutador, '/inicio', inicializarInicio, permitirInicio);
     registrarVista(enrutador, '/acceso', inicializarAcceso);
     registrarVista(enrutador, '/registro', inicializarRegistro);
     registrarVista(enrutador, '/contacto', inicializarContacto);
-    registrarVista(enrutador, '/tareas', inicializarTareas);
+    registrarVista(enrutador, '/tareas', inicializarTareas, permitirTareas);
 
     enrutador.registrarNoEncontrada(() => {
         ui.cerrarFicha();
@@ -76,17 +116,44 @@ function iniciarAplicacion() {
     enrutador.iniciar();
 }
 
-function registrarVista(enrutador, patron, inicializarVista) {
+function registrarVista(enrutador, patron, inicializarVista, acceso = null) {
     enrutador.registrar(patron, (parametros) => {
         ui.cerrarFicha();
         const vista = inicializarVista(parametros);
         actualizarSesion(vista);
         return vista;
-    });
+    }, acceso);
+}
+
+/** Las rutas protegidas redirigen al acceso cuando no hay sesión. */
+function permitirInicio() {
+    return usuarioSesion ? null : '/acceso';
+}
+
+/** Tareas solo está disponible para empleados con hotel asignado. */
+function permitirTareas() {
+    if (!usuarioSesion) return '/acceso';
+    return puedeUsarTareas(usuarioSesion) ? null : '/inicio';
 }
 
 function inicializarInicio() {
-    return ui.crearVistaInicio(usuarioSesion);
+    const vista = ui.crearVistaInicio(usuarioSesion);
+    const nombreHotel = vista.querySelector('#nombreHotel');
+
+    if (nombreHotel && Number.isInteger(usuarioSesion?.hotelId)) {
+        const idHotel = usuarioSesion.hotelId;
+
+        almacen.obtenerPorId('hoteles', idHotel)
+            .then((hotel) => {
+                if (vista.isConnected) nombreHotel.textContent = hotel.nombre;
+            })
+            .catch((error) => {
+                if (vista.isConnected) nombreHotel.textContent = 'Hotel no disponible.';
+                console.warn('No se pudo cargar el hotel:', error);
+            });
+    }
+
+    return vista;
 }
 
 function crearGestorOperaciones() {
@@ -149,8 +216,7 @@ function inicializarAcceso() {
 
         formulario.reset();
         validacion.limpiar();
-        actualizarSesion();
-        document.querySelector('#cabeceraSesion button').focus();
+        enrutador.navegar('/inicio');
     });
 
     return vista;
@@ -175,7 +241,8 @@ function inicializarRegistro() {
         const usuario = ui.leerDatosFormulario(formulario);
         const guardado = await operaciones.ejecutar(estadoRegistro, 'Guardando usuario…', 'No se pudo guardar el usuario.', async () => {
             if (idEnEdicion === null) {
-                await almacen.crear('usuarios', usuario);
+                // Las cuentas creadas desde el registro son empleados sin hotel.
+                await almacen.crear('usuarios', { ...usuario, rol: 'empleado', hotelId: null });
             } else {
                 const actualizado = await almacen.actualizar('usuarios', idEnEdicion, usuario);
                 if (usuarioSesion?.id === actualizado.id) {
