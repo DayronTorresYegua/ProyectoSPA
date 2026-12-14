@@ -1,5 +1,3 @@
-const acciones = {};
-
 function el(tag, clase, texto) {
     const nodo = document.createElement(tag);
     if (clase) nodo.className = clase;
@@ -33,7 +31,8 @@ function aFechaISO(valor) {
 }
 
 export function mostrarErrorCampo(campo, mensaje) {
-    document.getElementById(`error-${campo.id}`).textContent = mensaje || '';
+    const formulario = campo.closest('form');
+    formulario.querySelector(`#error-${campo.id}`).textContent = mensaje || '';
     campo.setAttribute('aria-invalid', mensaje ? 'true' : 'false');
     campo.classList.toggle('formulario__campo--error', Boolean(mensaje));
 }
@@ -51,7 +50,7 @@ export function limpiarErrores(formulario) {
 export function insertarEnlaceContacto() {
     const sesion = document.getElementById('cabeceraSesion');
     const enlace = el('a', null, 'Contacto');
-    enlace.href = new URL('../pages/formularioContacto.html', import.meta.url);
+    enlace.href = '#/contacto';
     const elemento = el('li');
     elemento.append(enlace);
     sesion.before(elemento);
@@ -76,7 +75,7 @@ export function pintarCabeceraSesion(usuario, alCerrarSesion) {
     }
 
     const acceso = el('a', null, 'Iniciar sesión');
-    acceso.href = new URL('../pages/formularioInicioSesion.html', import.meta.url);
+    acceso.href = '#/acceso';
     cabecera.append(acceso);
 }
 
@@ -86,7 +85,7 @@ export function crearVistaInicio(usuario) {
     bienvenida.id = 'bienvenida';
 
     const acceder = el('a', 'caja-hotel__boton', 'Acceder');
-    acceder.href = 'pages/tareasEmpleado.html';
+    acceder.href = '#/tareas';
 
     const cajaHotel = el('article', 'caja-hotel');
     cajaHotel.append(el('h3', 'caja-hotel__titulo', 'Hotel asignado'), acceder);
@@ -104,6 +103,54 @@ export function crearVistaNoEncontrada() {
         el('h1', null, 'Página no encontrada'),
         el('p', null, 'La dirección que has escrito no existe.'),
         enlace
+    );
+    return seccion;
+}
+
+export function crearVistaAcceso() {
+    const seccion = el('section');
+    seccion.id = 'pagina-acceso';
+    seccion.append(crearFormularioAcceso(), crearEstado('estadoSesion'));
+    return seccion;
+}
+
+export function crearVistaRegistro(acciones) {
+    const seccion = el('section');
+    seccion.id = 'pagina-registro';
+    seccion.append(crearFormularioRegistro(), crearSeccionUsuarios(acciones));
+    return seccion;
+}
+
+export function crearVistaContacto(acciones) {
+    const seccion = el('section');
+    seccion.id = 'pagina-contacto';
+    seccion.append(crearFormularioContacto(), crearSeccionMensajes(acciones));
+    return seccion;
+}
+
+export function crearVistaTareas() {
+    const seccion = el('section', 'tareas');
+
+    const resumen = el('p');
+    resumen.id = 'resumenTareas';
+    resumen.setAttribute('role', 'status');
+
+    const lista = el('div', 'tareas__lista');
+    lista.id = 'listaTareas';
+
+    const ayuda = el('p');
+    ayuda.id = 'ayudaTareas';
+    ayuda.setAttribute('role', 'status');
+
+    const detalles = el('details');
+    detalles.append(el('summary', null, 'Ayuda sobre las tareas'), ayuda);
+
+    seccion.append(
+        el('h1', null, 'Mis tareas'),
+        crearFiltrosTareas(),
+        resumen,
+        lista,
+        detalles
     );
     return seccion;
 }
@@ -139,7 +186,7 @@ export function crearFormularioAcceso() {
     acciones.append(enviar);
 
     const registro = el('a', null, 'Crear cuenta');
-    registro.href = new URL('../pages/formularioRegistro.html', import.meta.url);
+    registro.href = '#/registro';
     formulario.append(
         el('h1', null, 'Iniciar sesión'),
         crearCampoAcceso('nombre', 'Nombre de usuario', 'text', 'username'),
@@ -227,7 +274,7 @@ export function crearFormularioContacto() {
     return formulario;
 }
 
-function crearSeccion(titulo, idLista, clase) {
+function crearSeccion(titulo, idLista, clase, acciones) {
     const seccion = el('section', clase);
     const lista = el('div', `${clase}__lista`);
     lista.id = idLista;
@@ -246,8 +293,8 @@ function crearSeccion(titulo, idLista, clase) {
     return seccion;
 }
 
-export const crearSeccionUsuarios = () => crearSeccion('Usuarios', 'listaUsuarios', 'usuarios');
-export const crearSeccionMensajes = () => crearSeccion('Mensajes enviados', 'listaMensajes', 'mensajes');
+export const crearSeccionUsuarios = (acciones) => crearSeccion('Usuarios', 'listaUsuarios', 'usuarios', acciones);
+export const crearSeccionMensajes = (acciones) => crearSeccion('Mensajes enviados', 'listaMensajes', 'mensajes', acciones);
 
 function boton(texto, clase, accion, id, nombre) {
     const elemento = el('button', clase, texto);
@@ -258,11 +305,7 @@ function boton(texto, clase, accion, id, nombre) {
     return elemento;
 }
 
-export function renderizarUsuarios(usuarios, { alEditar, alBorrar }) {
-    acciones.editarUsuario = alEditar;
-    acciones.borrarUsuario = alBorrar;
-
-    const lista = document.getElementById('listaUsuarios');
+export function renderizarUsuarios(lista, usuarios) {
     lista.replaceChildren();
 
     if (!usuarios.length) {
@@ -288,10 +331,7 @@ export function renderizarUsuarios(usuarios, { alEditar, alBorrar }) {
     });
 }
 
-export function renderizarMensajes(mensajes, { alBorrar }) {
-    acciones.borrarMensaje = alBorrar;
-
-    const lista = document.getElementById('listaMensajes');
+export function renderizarMensajes(lista, mensajes) {
     lista.replaceChildren();
 
     if (!mensajes.length) {
@@ -317,18 +357,15 @@ export function renderizarMensajes(mensajes, { alBorrar }) {
     });
 }
 
-export function actualizarBotonesMensajes(habilitados) {
-    document.querySelectorAll('#listaMensajes .mensaje__boton--peligro').forEach((boton) => {
+export function actualizarBotonesMensajes(habilitados, raiz = document) {
+    raiz.querySelectorAll('#listaMensajes .mensaje__boton--peligro').forEach((boton) => {
         boton.disabled = !habilitados;
         boton.title = habilitados ? '' : 'Inicia sesión para borrar mensajes';
     });
 }
 
-const formRegistro = () => document.getElementById('form-registro');
-const formContacto = () => document.getElementById('form-contacto');
-
-export function leerDatosFormulario() {
-    const campos = formRegistro().elements;
+export function leerDatosFormulario(formulario) {
+    const campos = formulario.elements;
     return {
         nombre: campos.nombre.value.trim(),
         email: campos.email.value.trim(),
@@ -337,8 +374,8 @@ export function leerDatosFormulario() {
     };
 }
 
-export function rellenarFormulario(usuario) {
-    const campos = formRegistro().elements;
+export function rellenarFormulario(formulario, usuario) {
+    const campos = formulario.elements;
     campos.nombre.value = usuario.nombre;
     campos.email.value = usuario.email;
     campos.fechaNacimiento.value = usuario.fechaNacimiento;
@@ -347,33 +384,32 @@ export function rellenarFormulario(usuario) {
     campos.repeatPassword.value = '';
 }
 
-export function limpiarFormulario() {
-    formRegistro().reset();
+export function limpiarFormulario(formulario) {
+    formulario.reset();
 }
 
-export function ponerModoEdicion(activo) {
-    formRegistro().querySelector('button[type="submit"]').textContent = activo
+export function ponerModoEdicion(formulario, activo) {
+    formulario.querySelector('button[type="submit"]').textContent = activo
         ? 'Guardar cambios'
         : 'Registrar';
-    document.getElementById('cancelar-edicion').hidden = !activo;
+    formulario.querySelector('#cancelar-edicion').hidden = !activo;
 }
 
-export function mostrarCamposContrasenia(visibles) {
+export function mostrarCamposContrasenia(formulario, visibles) {
     ['password', 'repeatPassword'].forEach((id) => {
-        const campo = formRegistro().elements[id];
+        const campo = formulario.elements[id];
         campo.required = visibles;
         campo.closest('.formulario__campo').hidden = !visibles;
     });
 }
 
-export function enfocarFormulario() {
-    const formulario = formRegistro();
+export function enfocarFormulario(formulario) {
     formulario.scrollIntoView({ behavior: 'smooth', block: 'start' });
     formulario.elements.nombre.focus();
 }
 
-export function leerDatosContacto() {
-    const campos = formContacto().elements;
+export function leerDatosContacto(formulario) {
+    const campos = formulario.elements;
     return {
         nombre: campos.nombre.value.trim(),
         email: campos.email.value.trim(),
@@ -384,27 +420,27 @@ export function leerDatosContacto() {
     };
 }
 
-export function rellenarContacto({ nombre, email, telefono }) {
-    const campos = formContacto().elements;
+export function rellenarContacto(formulario, { nombre, email, telefono }) {
+    const campos = formulario.elements;
     campos.nombre.value = nombre || '';
     campos.email.value = email || '';
     campos.telefono.value = telefono || '';
 }
 
-export function limpiarFormularioContacto() {
-    formContacto().reset();
-    actualizarContadorMensaje();
-    actualizarTelefonoObligatorio();
+export function limpiarFormularioContacto(formulario) {
+    formulario.reset();
+    actualizarContadorMensaje(formulario);
+    actualizarTelefonoObligatorio(formulario);
 }
 
-export function actualizarContadorMensaje() {
-    const area = formContacto()?.elements.mensaje;
-    if (area) document.getElementById('contador-mensaje').textContent = `${area.value.length}/${area.maxLength}`;
+export function actualizarContadorMensaje(formulario) {
+    const area = formulario.elements.mensaje;
+    if (area) formulario.querySelector('#contador-mensaje').textContent = `${area.value.length}/${area.maxLength}`;
 }
 
-export function actualizarTelefonoObligatorio() {
-    const campos = formContacto()?.elements;
-    if (campos) campos.telefono.required = campos.prefiereLlamada.checked;
+export function actualizarTelefonoObligatorio(formulario) {
+    const campos = formulario.elements;
+    campos.telefono.required = campos.prefiereLlamada.checked;
 }
 
 function formatearFecha(valor) {
@@ -462,8 +498,7 @@ export function rellenarFiltroEmpleados(filtro, empleados) {
     });
 }
 
-export function renderizarTareas(tareas, empleados) {
-    const lista = document.getElementById('listaTareas');
+export function renderizarTareas(lista, tareas, empleados) {
     lista.replaceChildren();
 
     if (tareas.length === 0) {
@@ -515,5 +550,9 @@ function mostrarFichaTarea(tarea, empleado) {
     });
     document.body.append(ficha);
     ficha.classList.add('ficha--abierta');
+}
+
+export function cerrarFicha() {
+    document.querySelectorAll('.ficha').forEach((ficha) => ficha.remove());
 }
 

@@ -42,17 +42,19 @@
 
 ### Pantallas
 
-| Pantalla | Archivo | Acceso | Datos que muestra | Estado |
+Todas las pantallas se muestran dentro de `index.html`. La columna «Ruta» indica el hash que resuelve `js/router.js`.
+
+| Pantalla | Ruta | Acceso | Datos que muestra | Estado |
 | --- | --- | --- | --- | --- |
-| Registro de cuenta | `pages/formularioRegistro.html` | Sin sesión | Nombre, correo, contraseña, repetir, fecha y condiciones | Implementada |
-| Inicio de sesión | `pages/formularioInicioSesion.html` | Todos | Nombre de usuario, correo y estado de la sesión | Implementada |
-| Inicio con hotel | `index.html` | Usuario con sesión | Bienvenida, hotel asignado y botón «Acceder» | Implementada |
-| Inicio sin hotel | `index.html` | Usuario con sesión | Bienvenida y aviso «No hay hoteles asignados» | Pendiente |
-| Mis tareas | `pages/tareasEmpleado.html` | Todos | Tareas pendientes con búsqueda, filtro y ordenación | Implementada |
-| Formulario de contacto | `pages/formularioContacto.html` | Todos | Nombre, correo, teléfono, motivo y mensaje | Implementada |
-| Mensajes enviados | `pages/formularioContacto.html` | Todos | Mensajes guardados con borrado disponible al iniciar sesión | Implementada |
-| Acciones | `pages/acciones.html` | Jefe con hotel | Botones de gestión del hotel | Pendiente |
-| Crear hotel | `pages/crearHotel.html` | Jefe sin hotel | Creacion del hotel | Pendiente |
+| Registro de cuenta | `#/registro` | Sin sesión | Nombre, correo, contraseña, repetir, fecha y condiciones | Implementada |
+| Inicio de sesión | `#/acceso` | Todos | Nombre de usuario, correo y estado de la sesión | Implementada |
+| Inicio con hotel | `#/inicio` | Usuario con sesión | Bienvenida, hotel asignado y botón «Acceder» | Implementada |
+| Inicio sin hotel | `#/inicio` | Usuario con sesión | Bienvenida y aviso «No hay hoteles asignados» | Pendiente |
+| Mis tareas | `#/tareas` | Todos | Tareas pendientes con búsqueda, filtro y ordenación | Implementada |
+| Formulario de contacto | `#/contacto` | Todos | Nombre, correo, teléfono, motivo y mensaje | Implementada |
+| Mensajes enviados | `#/contacto` | Todos | Mensajes guardados con borrado disponible al iniciar sesión | Implementada |
+| Acciones | — | Jefe con hotel | Botones de gestión del hotel | Pendiente |
+| Crear hotel | — | Jefe sin hotel | Creacion del hotel | Pendiente |
 
 # Hito 2
 
